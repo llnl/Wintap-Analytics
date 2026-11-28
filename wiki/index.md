@@ -1,5 +1,12 @@
 # Wintap Ecosystem Wiki Index
 
+Linux pre-Esper parent-attribution source follow-up:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification#Parent attribution follow-up — 2026-11-28]]
+— immediate lifecycle registration, bounded parent retries and known-link preservation;
+222 Linux synthetic gates and corrected one-hour mixed-sensor captures pass
+12,528 pairs combined, with parent retries exercised; high-load backlog and
+package/service qualification remain open.
+
 WindowsShell ETW replacement: [[wiki/work/windows-shell/brief]], [[wiki/work/windows-shell/design]], [[wiki/work/windows-shell/implementation_plan]], [[wiki/work/windows-shell/interview]], [[wiki/work/windows-shell/references]] and [[wiki/component/windows-shell-sensor]]. Microsoft.Windows.Console.Host ETW collection replaces the helper/polling path; payload fields and dynamic Parquet integration remain. Build/57 focused tests and 380 nearby regressions pass; integrated service acceptance is pending in [[wiki/work/windows-shell/verification]].
 
 Master catalog of all pages. Updated by the agent on every ingest.

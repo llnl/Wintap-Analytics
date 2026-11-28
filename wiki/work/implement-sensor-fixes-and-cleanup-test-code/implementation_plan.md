@@ -24,6 +24,26 @@ tags: [feature-work, testing, sensor-fixes, iterative-development]
 
 ## Current status and ownership
 
+### Authorized parent-attribution follow-up — 2026-11-28
+
+- [x] Diagnose full logs and stopped runtime state on two disposable Linux targets.
+- [x] Separate fallback resolution/log suppression; bounded pre-Esper parent retries
+  without delaying or replaying lifecycle registration.
+- [x] Preserve known linkage across unresolved Stop/pending Stop/Refresh writes.
+- [x] Linux build/new six-case gate and expanded 221-case regression gate.
+- [x] Fresh normal-ETL capture with a valid short-lived parent/child oracle:
+  100/100 child Start and Stop lineage checks pass; no live retries exercised.
+- [ ] Review capture limits and decide whether package deployment is next.
+
+Additional qualification: 222 Linux tests pass; corrected candidate's two one-hour
+mixed-sensor target runs pass all 12,528 pairs and naturally exercise parent retries.
+High-load mixed-sensor backlog remains unresolved; installed package/service and
+native Windows qualification are not implied. Earlier failed captures are retained.
+
+First immediate-parent-exit capture exposed an invalid all-rows/birth-parent oracle;
+fork versus later reparenting evidence remains in verification. Native Windows and
+package deployment are separate from this Linux source repair.
+
 The bounded Linux process tranche, paired-row DBT repair, connection-ID cutover,
 SmokeTests organization and stable .NET 10 policy are implemented. macOS/Linux
 feature testing is complete; native Windows acceptance remains separate.

@@ -10183,3 +10183,80 @@ Added explicit generated-spec %doc ownership and RPM contract regression;
 combined focused suite: 63 passed. Duplicate app/MCP DuckDB build-ID diagnostic
 retained separately. Native rebuild unverified. Human authorized commit/push
 of the fix and verification records; whitespace checks pass.
+
+## [2026-11-28] fix/verification | Linux pre-Esper parent attribution
+
+Human-authorized full-log/stopped-state diagnosis finds captured parents despite
+lookup-time warnings. Source candidate separates log suppression/resolution,
+registers lifecycle immediately, adds bounded parent delivery retries and preserves
+known linkage across unresolved lifecycle writes. Ubuntu arm64 build and 221 Linux
+synthetic regressions pass. First capture's lifetime-wide birth-parent assertion
+was invalid after deliberate reparenting; evidence retained, corrected workload
+pending. Target packages remain unchanged/stopped; no commit/push or release claim.
+<!-- GROUND_TRUTH: wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification.md; ../wintap/wintap/core/infrastructure/EventChannel.cs; ../wintap/tests/Lintap.Tests/ProcessParentAttributionTests.cs -->
+
+## [2026-11-28] verification | Corrected parent-attribution capture oracle
+
+Parent-waits-for-child normal-ETL capture completed: 100/100 parents/children seen
+and child Start/Stop lineage checks pass, 738 rows, graceful exit zero. No retries
+scheduled: normal-path runtime evidence does not establish live late-parent repair.
+Synthetic retry coverage remains separate; first reparenting oracle failure retained.
+<!-- GROUND_TRUTH: wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification.md -->
+
+## [2026-11-28] verification | Longer parent-attribution soak and stop correction
+
+Human authorized longer VM qualification. Isolated 20-minute development workload
+started with bursty process lineage, file/TCP activity and periodic Refresh; results
+pending, partial FileOps auxiliary-hook coverage retained. Both prior packaged
+target stops actually timed out and ended with SIGKILL; no collector remains.
+Earlier silent stop completion is not graceful-drain evidence. Installed packages,
+historical data and target service definitions remain unchanged.
+<!-- GROUND_TRUTH: wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification.md -->
+
+## [2026-11-28] verification | Mixed-sensor soak fails completeness; isolation started
+
+Twenty-minute workload generated 8,576 pairs; retained 3,284 failed pair assertions,
+mostly missing Stops. Checked rows with captured parents have no lineage mismatch.
+Fork receipt lag median 183 seconds/max 358 seconds; shared owner queue saturates.
+Parent queue exercised with zero capacity errors; all serializers drained and exit
+was graceful. No kernel-to-Parquet completeness claim. Process-only 20-minute
+isolation started; target rollout held. Private identifiers/output remain outside wiki.
+<!-- GROUND_TRUTH: wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification.md -->
+
+## [2026-11-28] verification | Process-only soak passes; target tests started
+
+All 8,352 process-only pairs pass applicable coverage/lineage assertions; parent
+queue exercised without exhaustion/refusals, graceful zero-exit/drain. Fork receipt
+lag median 0.229 seconds/max 2.697 seconds versus severe mixed-load backlog.
+Self-contained arm64 Release publish succeeded; two isolated 30-minute lower-load
+mixed-sensor target runs started. No package/service replacement, historical-data
+changes or baseline equivalence claim. Results pending.
+<!-- GROUND_TRUTH: wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification.md -->
+
+## [2026-11-28] fix/verification | Target soak exposes fabricated parent birth fallback
+
+Both targets captured all 3,168 pairs; one passed all lineage assertions, the other
+retains one conflicting parent hash despite zero warnings. Bad hash matches parent
+PID with child birth timestamp; helper allowed child-event-time fallback when parent
+birth unavailable. Removed fabrication, added missing-parent-birth regression;
+222 Linux tests pass. Updated Release build pending; further live qualification
+needed. Both captures exited gracefully/drained; earlier candidate failures retained.
+<!-- GROUND_TRUTH: wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification.md; ../wintap/wintap/platform/linux/sensor/ebpf/helpers/ProcessSensorHelper.cs -->
+
+## [2026-11-28] verification | Corrected one-hour parent-attribution target gates pass
+
+Both corrected-candidate one-hour mixed-sensor captures pass all 12,528 pairs
+combined: complete expected process coverage and applicable lineage, parent retries
+exercised without exhaustion/refusal/errors, zero attribution warnings, graceful
+exit and serializer drain. 222 Linux tests pass. Earlier saturation/completeness
+failure retained; high-load backlog remains unresolved. No package/service restart,
+native Windows acceptance, commit or push; private raw identifiers remain outside wiki.
+<!-- GROUND_TRUTH: wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification.md -->
+
+## [2026-11-28] milestone | Parent-attribution repair and bounded qualification
+
+Human authorized milestone commits of the source repair and wiki verification
+record. Source milestone: `../wintap` commit `318f14e`. Scope includes 222 passing Linux tests and two passing one-hour target
+captures (12,528 pairs); high-load backlog remains unresolved. Incidental arm64
+publish lockfile change excluded. No push or package/service replacement authorized.
+<!-- GROUND_TRUTH: wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification.md -->

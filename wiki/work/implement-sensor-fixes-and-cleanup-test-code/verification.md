@@ -30,6 +30,186 @@ tags: [feature-work, testing, verification, sensor-fixes]
 
 # Verification: Sensor Fixes and Test Cleanup
 
+## Parent attribution follow-up — 2026-11-28
+
+Milestone source commit: `../wintap` **`318f14e`** (human authorized 2026-11-28).
+Qualification below is chronological evidence, including earlier pending states
+and retained failures; the corrected one-hour results are the current outcome.
+High-load backlog remains unresolved. No push or installed-package replacement.
+
+### Longer qualification started — 2026-11-28
+
+**Corrected candidate one-hour target reruns passed:** each target generated 6,264
+pairs (4,698 parent-waits, 1,566 parent-exits-first). Every expected parent, child,
+fork and child Stop was captured. All wait fork/Start/Stop lineage checks and all
+exit-first fork-lineage checks pass: **12,528 pairs combined**, zero retained pair
+failures. Target A produced 61,622 process rows; B 61,870. Parent retry admissions/
+invocations were 106/416 respectively, zero exhaustion/capacity refusals/callback
+errors, pending zero, high-water six each. Counts are admissions, not unique events.
+Both have zero parent/owner warnings, channel/parent-lookup exceptions and Error
+entries. Both exit zero without forced stops or recorded workload child errors;
+every serializer shutdown reports complete, zero remaining/backlog, zero dropped
+events/batches and zero Parquet failures. File/TCP output families are present;
+their end-to-end completeness was not asserted by the process oracle.
+
+Requested workload 3,600 seconds each; total elapsed A 3,681.2 seconds, B 3,669.7.
+Peak RSS A 577,076 KiB/B 591,600 KiB; final sampled RSS 554,492/567,888 KiB.
+One-hour sampling is not memory-leak acceptance. Unsupported shared-mount `df`
+diagnostics remain an ancillary workload limitation. Packaged services were not
+restarted or replaced; candidate collectors exited. Historical roots untouched.
+
+Disposition: **parent-attribution source repair passes Linux synthetic and bounded
+live qualification at the tested lower mixed-sensor load**, including naturally
+exercised retry paths. No native Windows or package/service acceptance, original
+workload before/after comparison, or high-load saturation fix is claimed. The prior
+mixed-sensor completeness failure and fabricated-hash target failure remain retained.
+Further load/backlog investigation is separate from this successful one-hour gate.
+
+**Thirty-minute target results:** each generated 3,168 pairs, with every expected
+parent/child/fork/Stop captured. Target A passes all assertions (31,088 process rows).
+Target B has **one retained parent-waits lineage failure** (31,264 rows): 2,375/2,376
+wait pairs pass fork/Start/Stop linkage; all 792 parent-exits-first fork checks pass.
+Both exit zero without forced stops or workload child errors; zero parent/owner
+warnings and Error entries; serializer shutdown complete with zero drops/failures.
+Parent queue admissions/invocations: A 57, B 204, zero exhaustion/capacity/errors,
+pending zero; high-water three/five. Zero warnings did not mean perfect lineage.
+Target-B summary retrieval initially failed from guest shell quoting; stdin-based
+readback succeeded and exposed the failure. Private raw evidence retained.
+
+The conflicting hash on the failing pair equals parent PID hashed with **child
+birth time (10 ms later than the parent's birth)**. Exec-attempt and fork rows carry
+it, a later successful-exec row carries the correct parent identity, and Stop/stored
+child context still carry the bad hash. Live helper source permits exactly this
+fabrication when parent status exists but start time is unavailable during an exit
+race. Source follow-up removes child-event-time fallback: unavailable parent start
+leaves attribution unresolved for resolver/retry. Added synthetic parent-status/
+missing-birth regression. Full Linux rerun **222 pass, zero skips/failures**. Updated
+self-contained Release publish succeeded; previous target evidence applies to the
+earlier candidate, **not** this follow-up. **Two one-hour mixed-sensor target reruns
+are running** with the corrected helper and the same lower-load four/32-pair pattern,
+separate native roots, and unchanged installed packages/services. Results pending.
+<!-- GROUND_TRUTH: ../wintap/wintap/platform/linux/sensor/ebpf/helpers/ProcessSensorHelper.cs; ../wintap/tests/Lintap.Tests/ProcessParentAttributionTests.cs -->
+
+**Process-only isolation passed:** same requested 1,200-second workload with file/
+network collection disabled generated **8,352 pairs**, 58,750 process rows, zero
+retained pair failures. All 6,264 parent-waits pairs have parent/child/fork/Stop
+coverage and correct fork/Start/Stop links. All 2,088 parent-exits-first pairs have
+parent/child/fork/Stop coverage and correct fork lineage (later reparenting is not
+held to the birth-parent oracle). Parent queue: 47 admissions/invocations, zero
+exhaustion/capacity refusal/callback errors/shutdown invocations, pending zero,
+high-water six. Zero parent/owner warnings and Error entries. Graceful exit zero,
+no forced stop; serializer shutdown complete with zero drops/backlog/failures.
+Fork receipt lag median **0.229 seconds**, p95 **1.997 seconds**, max **2.697 seconds**.
+Elapsed 1,267.6 seconds; peak RSS 504,160 KiB. This strengthens process-path runtime
+evidence and associates the severe backlog with mixed collection load; it does not
+prove the precise contention mechanism or provide a pre-fix baseline comparison.
+
+Self-contained Release `linux-arm64` publish succeeded on the development VM using
+SDK 10.0.402 and native build roots; existing NU1510 warning remains. Candidate
+copied into separate native directories on both disposable targets, without package
+installation or service edits. **Two 30-minute mixed-sensor tests are running**, each
+with four-pair batches/periodic 32-pair bursts, process Refresh and file/TCP workload.
+This lower-load qualification deliberately differs from the failed saturation run.
+Results pending. Packaged services remain stopped/failed; historical roots untouched.
+
+```sh
+dotnet publish wintap/Lintap.csproj -c Release -r linux-arm64 --self-contained true --artifacts-path <native-build-root> -o <native-publish-root> -p:WarningLevel=0
+```
+
+**Mixed-sensor result: failed completeness gate.** The 1,200-second requested
+workload completed with 8,576 pairs and 44,742 process rows; total collector elapsed
+1,331.9 seconds, exit zero, no forced stop or recorded workload child errors.
+Parent-waits subset: 6,432 expected pairs, 6,036 parents and 6,113 children seen,
+4,390 child Stops seen. Parent-exits-first subset: 2,144 expected pairs, 2,030 parents,
+2,043 children and 911 child Stops seen. There are 3,284 retained pair-level failed
+assertions, mostly missing Stop records. **No checked fork/wait-Start/wait-Stop row
+with a captured parent has a conflicting parent hash.** Missing-parent rows cannot
+be counted as wrong hashes or successful lineage checks.
+
+Fork receipt versus workload creation lag: median **183.24 seconds**, p95 **348.11
+seconds**, maximum **357.83 seconds**. This measures upstream receipt lag, not
+parent-queue residence or exact kernel-event delivery latency. Representative
+missing Stops have resolver rows closed later by reconciliation. No permanent loss
+location is established: substantial callback backlog and end-of-capture truncation
+must be separated from kernel loss and downstream serialization.
+
+Parent queue: 221 admissions/invocations (includes repeat admissions, not 221 unique
+events), zero capacity refusals/errors, 15 exhausted, nine shutdown invocations,
+zero pending and high-water 20. Shared owner queue: File 253,351 capacity refusals
+and 25,245 exhausted; TCP 11,173 capacity refusals and 1,589 exhausted. Logs contain
+23 parent and 9,633 owner warnings, no Error entries or channel/parent-lookup
+exceptions. All serializer shutdown records report complete, zero remaining/backlog,
+zero dropped events/batches and zero Parquet failures. This is downstream drain
+evidence, **not proof that every kernel event was received**. File sender backlog
+grew substantially despite no reported sender drops. RSS peaked at 924,808 KiB,
+initial 888,228 KiB and final sampled 637,096 KiB; not a leak qualification.
+
+Historical `df` workload also prints unsupported shared-mount diagnostics; its
+wrapper's wait exit status does not establish every shell command succeeded.
+Forked workload child error list is empty. Partial FileOps hooks remain a limit.
+Second isolated 20-minute run started with the same workload and process Refresh,
+but FileOps/network collection disabled to isolate cross-domain resolver load.
+Results pending. Target rollout is held until completeness/backlog cause is clearer.
+
+Human authorized longer development-VM tests followed by the two disposable target
+VMs when ready. An isolated **20-minute workload** is running on the development
+VM, using the previously tested candidate, normal Esper/ETL output, native private
+runtime/data roots, and unchanged installed packages. It includes concurrent
+16-pair batches, periodic 128-pair bursts, parent-waits and parent-exits-first modes,
+short-lived file writes/reads/removals and loopback TCP, historical shell command
+families, and five-minute process Refresh. Startup confirms clone/exec/exit/network
+running; FileOps is partial (primary hook attached, some auxiliary hooks failed).
+Metrics include process RSS/CPU samples, lineage readback, retained failures,
+warning/error signatures, retry diagnostics and bounded shutdown. Results pending;
+no longer-run success is claimed. Workload/endpoint identifiers remain private.
+
+**Correction to the earlier target-stop assessment:** systemd reports
+`Result=timeout`, `ExecMainStatus=9`, `ActiveState=failed` on both targets, with a
+90-second stop timeout. No packaged collector process remains running. The stop
+commands' lack of output was not proof of graceful sensor shutdown. Historical
+databases remain readable, but those earlier stops are not graceful-drain evidence.
+The candidate's previous isolated captures exited zero; longer and target-native
+shutdown acceptance remain separate gates.
+
+Human authorized full-log diagnosis, stopping two disposable test sensors, source
+repair and development-VM builds. Both target sensors were stopped; packages,
+configuration and historical data were preserved. Full logs contained 313 and 210
+parent warnings; one also contained 2,012 owner warnings. Exact reported parents
+remain in the stopped runtime database: lookup-time absence is not permanent loss.
+
+Source repair separates resolution from log suppression; adds a separate Linux
+parent retry queue (1,024 entries, ten one-second attempts) before Esper delivery;
+registers lifecycle state immediately/once, and repairs links without replaying
+registration. Stop can reuse the exact stored child hash/lifetime's lineage.
+Unresolved Stop/pending Stop/Refresh writes preserve known parent hashes. Owner
+stream configuration still rejects Process. Linux shutdown drains both queues.
+<!-- GROUND_TRUTH: ../wintap/wintap/core/infrastructure/EventChannel.cs; ../wintap/wintap/core/infrastructure/ProcessParentAttribution.cs; ../wintap/wintap/core/infrastructure/ProcessResolver.cs; ../wintap/wintap/core/infrastructure/AttributionRetryQueue.cs -->
+
+Ubuntu arm64 SDK **10.0.402**, runtime **10.0.13**:
+
+```sh
+dotnet test tests/Lintap.Tests/Lintap.Tests.csproj --artifacts-path <native-build-root> --filter FullyQualifiedName~ProcessParentAttributionTests
+dotnet test tests/Lintap.Tests/Lintap.Tests.csproj --artifacts-path <native-build-root> --no-restore
+```
+
+New six-case gate passes. Full Linux assembly initially passes 98; after linking
+existing shared resolver/queue tests against the actual Linux assembly, **221 pass,
+zero skips/failures**. Existing build warnings remain; whitespace checks pass.
+
+First isolated normal-ETL capture: 60 immediate-parent-exit relationships, all
+parents/children observed, 498 rows, graceful exit zero, zero parent retries. The
+initial assertion that every child Start/Stop retain its birth parent failed 60/60.
+Readback shows fork rows retain the original parent, while exec/Stop rows report
+reparented PID 1: invalid lifetime-wide oracle, not a failed missing-parent retry.
+Failed assertion and reparenting evidence retained. Second parent-waits-for-child
+workload completed in separate native roots: **100/100 parents and children seen,
+100/100 child Start and Stop lineage checks pass**, 738 rows, graceful exit zero.
+Parent retries again scheduled zero events: this validates normal-path lineage,
+not live late-parent recovery. Late-parent recovery remains synthetically verified;
+no baseline comparison or induced live missing-parent qualification is claimed.
+No target installation, native Windows acceptance, commit or push. Private evidence
+stays outside wiki.
+
 ## Packaging SDK follow-up — 2026-11-25
 
 Next operator RHEL build reached RPM check-files and rejected the staged
