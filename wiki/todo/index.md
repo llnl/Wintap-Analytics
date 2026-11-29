@@ -5,7 +5,7 @@ confidence: medium
 grounded_by:
   - wiki/concept/feature-work-template.md
 policy: agent-editable
-last_validated: 2026-11-24
+last_validated: 2026-11-29
 repo_scope: cross-repo
 implementation_area: analytics
 event_domain: none
@@ -46,6 +46,7 @@ recorded.
 
 | Priority | Item | State | Summary |
 | --- | --- | --- | --- |
+| P2 — Medium (provisional) | [[wiki/todo/duckdb-2-upgrade-evaluation]] | Open | Benchmark DuckDB 2.x provider/engine separately from prepared resolver statements; quantify backlog benefit and cross-platform/storage compatibility after the bounded repair. |
 | P1 — High (provisional) | [[wiki/todo/linux-process-name-exe-fallback]] | Promoted | Source repair and focused qualification complete; bounded Linux name evidence passes 8/8, while affected-row lineage and historical disposition remain open. |
 | P1 — High | [[wiki/todo/linux-process-executable-attribution]] | Promoted | Bounded Linux capture and deterministic paired-row DBT selection complete; as-of/history, broader ambiguity and native Windows remain separate. |
 | P1 — High | [[wiki/todo/process-observation-time-separate-from-birth]] | Promoted | Linux Start/Refresh timing repair is accepted and `sfx-07` adds complete Stop occurrence metadata with 50/50 live checks; native Windows and full EventTime migration remain open. |

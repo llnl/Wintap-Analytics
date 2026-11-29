@@ -10538,3 +10538,11 @@ fixed burst comparisons, tests/readback schedule and reserved shutdown/handoff t
 Documented worker-configuration controls, registration cost, nested-lock timing and
 portable boot evidence; full original-load and target qualification remains open.
 This update records the execution plan; no source repair or capture performed.
+
+## [2026-11-29] todo | DuckDB 2.x upgrade and prepared-statement evaluation
+
+Added [[wiki/todo/duckdb-2-upgrade-evaluation]] as provisional P2 intake with current
+provider/engine evidence, isolated version-only versus prepared-statement comparisons,
+compatibility/storage questions, effort ranges and adopt/defer/reject criteria.
+No measured speedup claimed; deferred until after the bounded backlog repair.
+Updated TODO index. This intake does not authorize implementation or dependency changes.
