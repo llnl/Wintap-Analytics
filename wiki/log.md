@@ -10516,3 +10516,13 @@ review documentation only; exclude unrelated annotation/packaging work. Preserve
 the divergent prior Wintap feature history under an archive branch, and base the
 new matching feature branch on the tested parent-attribution baseline. No history
 reset, push, default promotion, deployment or acceptance is authorized by this commit.
+
+## [2026-11-29] handoff | Six-hour bounded backlog repair window
+
+Updated [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/dev_handoff]] with
+the human's six-hour wall-clock restriction, 45-minute hypothesis checkpoint,
+closed-lifetime identity reuse as the first measured candidate, one-change limit,
+fixed burst comparisons, tests/readback schedule and reserved shutdown/handoff time.
+Documented worker-configuration controls, registration cost, nested-lock timing and
+portable boot evidence; full original-load and target qualification remains open.
+This update records the execution plan; no source repair or capture performed.

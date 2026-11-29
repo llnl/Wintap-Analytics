@@ -14,8 +14,10 @@ grounded_by:
   - ../wintap/wintap/core/infrastructure/AttributionRetryQueue.cs
   - ../wintap/wintap/platform/linux/sensor/shared/BaseEbpfSensor.cs
   - wiki/work/host-process-identity-patch/grouped-retry-design-notes.md
+  - wiki/work/implement-sensor-fixes-and-cleanup-test-code/milestone-engineering-report.md
+  - ../wintap/wintap/core/infrastructure/ProcessLookupSnapshotCache.cs
 policy: agent-editable
-last_validated: 2026-11-28
+last_validated: 2026-11-29
 repo_scope: cross-repo
 implementation_area: data-pipeline
 event_domain: cross-domain
@@ -27,6 +29,122 @@ tags: [feature-work, dev-handoff, sensor-fixes, testing, cross-repo]
 
 # Dev Handoff: Linux Mixed-Sensor Backlog Repair
 
+## Current execution constraint — six-hour wall-clock window, 2026-11-29
+
+**Human-directed priority: one measured, bounded synchronous repair, with a hard
+six-hour wall-clock budget including diagnosis, builds, tests, captures, readback
+and handoff.** This section supersedes the multi-day next-iteration estimate and
+three-iteration allowance for the immediate assignment. The broader B0–B4 contract
+and correctness gates remain outstanding; this window does not redefine completion.
+
+Record the actual start and deadline in the private run manifest and verification
+record (sanitized as required). Do not restart the clock after a failed build or
+capture. Follow the destination Wintap instruction/audit workflow. Package changes,
+default promotion, deployment and new commit/push decisions retain their existing
+authorization boundaries.
+
+### Highest-impact candidate and first decision
+
+**First choice: make reuse of successfully persisted closed process lifetimes
+effective.** File/network attribution for short-lived processes can occur after
+exit; repeated durable reads then compete with new lifecycle registration. The
+current snapshot cache expires after 100 ms. Investigate the existing bounded
+historical-identity cache before adding any new cache or scheduling mechanism.
+
+- Populate historical identity evidence after a successful Stop update, using the
+  actual stored birth/exit interval. Do not substitute Stop time for birth time or
+  publish evidence for an unmatched/failed durable update.
+- Allow eligible identity/hash lookups to reuse that evidence before entering the
+  database lock, preserving event-time containment and each caller's lookup policy.
+- Define invalidation for later lifetime/metadata mutations, late Start/Stop,
+  Refresh, PID reuse, retention and Clear. Keep existing event, cache and retry bounds.
+- Preserve synchronous durable registration, parent semantics, payloads, timestamps
+  and deadlines. Add no identity visibility ahead of successful persistence.
+
+This is a hypothesis to measure, not an established explanation of the residual
+burst failure. **At 45 minutes, stop and choose:** if repeated closed-lifetime reads
+are material, proceed; otherwise select one dominant measured redundant lookup path
+or return a structural recommendation if necessary registration work already consumes
+the burst budget. Do not spend the window implementing a disproven opportunity.
+<!-- SYNTHESIS: prioritized bounded repair based on milestone residual-burst evidence and current cache/resolver source; not yet implemented or qualified -->
+
+### Six-hour schedule and stopping rules
+
+| Elapsed wall time | Required work and decision |
+|---|---|
+| 0:00–0:45 | Freeze baseline artifact/configuration; run the short failing burst; record actual input timing, lookup categories, registration cost and boot metadata. Decide whether closed-lifetime reuse is the right intervention. |
+| 0:45–2:30 | Implement one bounded source repair with focused PID-reuse, Stop-before-Start, subsequent-mutation, eviction and failed-persistence tests. Run the current native Linux suite and publish. |
+| 2:30–3:30 | Repeat matched burst comparisons. Compare missing supported operations, refusals/exhaustion, lifecycle tails, read SQL and registration costs. Reject on identity regression or negligible benefit. |
+| 3:30–5:15 | Only if burst correctness/performance gates pass, run two 20-minute original-load captures with independent readback. Use remaining time for a stop-under-load check. If the burst fails, localize the remaining bottleneck instead of starting another architecture. |
+| 5:15–6:00 | Stop/drain test collectors safely, preserve evidence, record artifact/configuration, results, remaining failures and retain/reject/rollback disposition. Finish handoff within the deadline. |
+
+Reserve shutdown/readback time before starting a capture. A test that cannot finish
+and be analyzed inside the remaining budget is deferred, not launched at the deadline.
+Abort a regressing candidate's qualification early; retain its diagnostic evidence.
+No second speculative repair iteration is planned in this window.
+
+### Measurement and comparison essentials
+
+- Start from milestone `8f25193` or record the exact subsequent candidate and diff;
+  `318f14e` remains the historical pre-repair baseline. The reported current native
+  Linux suite has 249 cases; record actual discovered/passed/skipped counts.
+- Use fixed batch-count burst comparisons with the original 16/128/every-twentieth
+  pattern and three-second pause. Record actual arrival timing and operation rates;
+  identical arguments alone do not establish equal offered load.
+- Break lookup work down into positive closed-lifetime hits, qualified misses,
+  expired snapshots, truncated history and fallback. Count calls and SQL time by
+  caller/stream, separating attempts from original events.
+- Measure registration call counts and service-time tails for fork, exec, Refresh,
+  Stop and reconciliation. In the cited one-worker interval, registration SQL was
+  20.51 s versus 12.80 s identity-read SQL; reads cannot simply be assumed dominant.
+- `GetPidHash` can time `_dbLock` and then call a second timed reentrant acquisition
+  in `ResolveSnapshotAtTime`. Use outermost wait/hold measurements where practical;
+  label existing aggregate/nested totals explicitly and do not treat them as exact
+  physical occupancy or sum them with nested SQL duration.
+- Persist capture boot ID/epoch, clock tick rate and available clock mapping before
+  reboot. Readback currently uses the analysis VM's live boot epoch; use captured
+  values for portable analysis and reject missing prerequisites explicitly.
+- Check conflicting identity/lineage observations as well as presence. Evaluate
+  supported file activities individually and TCP owner/lifetime plus expected
+  endpoint/time evidence. Unknown hook coverage and invalid clock samples remain
+  explicit limitations, not silently passing or omitted results.
+<!-- GROUND_TRUTH: ../wintap/wintap/core/infrastructure/ProcessResolver.cs §GetPidHash, ResolveSnapshotAtTime; ../wintap/devtools/linux_mixed_process_readback.py; ../wintap/devtools/linux_mixed_interval_readback.py; ../wintap/developer_docs/audits/lmb-01-bounded-identity-read-coalescing.md §One-worker resolver profiling control -->
+
+Use `WINTAP_DUCKDB_RESOLVER_THREADS=1` as a controlled configuration comparison if
+selected. It controls DuckDB workers, not resolver service-thread scheduling. Keep
+worker count, readiness/barrier flags and artifact fixed between repair baseline
+and candidate. Report configuration tuning separately from code improvement; no
+universal default conclusion follows from one VM. Normal Esper/ETL remains enabled.
+
+### Success and return package for this window
+
+A successful bounded candidate requires repeated burst evidence of:
+
+- No identity/lineage regression or fabricated lifetime evidence.
+- No missing supported controlled file/TCP operations and zero controlled-workload
+  retry refusals/exhaustion; distinguish background totals where evidence allows.
+- Substantially improved lifecycle tails and recovery, quantified against the
+  matched baseline. Report the original p99 <2 s / max <5 s registration targets
+  separately; receipt latency is not registration latency.
+- Passing relevant regressions, a successful publish, and clean accounted shutdown.
+
+These are retention criteria for the short iteration, not full qualification.
+Return a baseline/candidate table, exact build/configuration and commands, focused
+test results, capture/readback results, and **pass/partial/blocked per gate**. If the
+candidate fails, name the remaining synchronous cost and evidence supporting the
+next structural decision. A precise failed-result diagnosis is preferable to a
+presence-only acceptance claim. Update verification, the implementation checklist
+and log; preserve failed evidence and unrelated work.
+
+Defer asynchronous persistence, a new ingestion architecture, comprehensive new
+kernel-loss instrumentation and broader platform qualification beyond this window.
+Qualified-negative fallback caching is a separate candidate, not an automatic add-on:
+a database miss does not prove that retention or live-process fallback should miss.
+Do not enlarge queues, extend retries/waits, or bundle worker tuning into the source
+repair to manufacture an apparent pass. Both original one-hour target captures
+remain feature-completion gates, distinct from package/release work. Caldera
+correlation remains a later integration check and does not replace burst qualification.
+
 ## Active assignment — 2026-11-28
 
 **Milestone review update — 2026-11-29:** read
@@ -35,8 +153,9 @@ before further work. It summarizes retained improvements, replicated fresh-burst
 failures, proposed qualification tiers and effort ranges. The original workload,
 identity/parent invariants and B0–B4 gates below remain the contract; later results
 do not convert diagnostic configuration or presence-only passes into acceptance.
-The next bounded iteration/structural checkpoint is proposed for review, not new
-authorization. Target work, default promotion and deployment remain separate.
+The immediate next iteration is now constrained by the human-directed six-hour
+section above. Structural escalation remains a review checkpoint. Target work,
+default promotion and deployment retain their existing authorization boundaries.
 
 **Diagnose and repair severe Linux lifecycle backlog under mixed process/file/network
 collection, preserving the parent-attribution milestone's correctness.** Return a
