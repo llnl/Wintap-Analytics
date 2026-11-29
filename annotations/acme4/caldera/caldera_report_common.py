@@ -39,6 +39,46 @@ def decode_if_base64(s: str) -> str:
     return s
 
 
+def step_command(step: dict) -> str:
+    """Report plaintext is authoritative; only decode the encoded command field."""
+    if step.get("plaintext_command") is not None:
+        return step["plaintext_command"]
+    return decode_if_base64(step.get("command")) or ""
+
+
+def iter_operation_steps(report: dict):
+    """One row per operation step, enriched by matching links, never agent history.
+
+    Legacy reports without a steps field fall back to their links. An explicit empty
+    steps field means an empty operation, not permission to import host history.
+    """
+    if "steps" not in report:
+        yield from iter_links(report)
+        return
+    links = {(link.get("paw"), str(link.get("id", link.get("link_id")))): link
+             for link in iter_links(report)}
+    for step in iter_steps(report):
+        key = (step.get("paw"), str(step.get("link_id", step.get("id"))))
+        yield {**links.get(key, {}), **step}
+
+
+def normalize_report(report: dict) -> dict:
+    """Flatten dynamic PAW keys for dlt without mutating the downloaded report."""
+    from copy import deepcopy
+
+    result = deepcopy(report)
+    if isinstance(result.get("steps"), dict):
+        result["steps"] = [{**bundle, "paw": paw} for paw, bundle in result["steps"].items()
+                           if isinstance(bundle, dict)]
+    if isinstance(result.get("skipped_abilities"), list):
+        result["skipped_abilities"] = [
+            {"paw": paw, "abilities": abilities}
+            for entry in result["skipped_abilities"] if isinstance(entry, dict)
+            for paw, abilities in entry.items()
+        ]
+    return result
+
+
 def iter_hosts(report: dict):
     host_group = report.get("host_group", [])
     if not isinstance(host_group, list):
@@ -104,6 +144,9 @@ def iter_steps(report: dict):
             if not isinstance(bundle, dict):
                 continue
             paw = bundle.get("paw")
+            if "steps" not in bundle:
+                yield bundle
+                continue
             inner = bundle.get("steps", [])
             if not isinstance(inner, list):
                 continue

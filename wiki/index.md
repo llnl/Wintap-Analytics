@@ -1,5 +1,9 @@
 # Wintap Ecosystem Wiki Index
 
+Caldera report workflow: [[wiki/tool/caldera-report-workflow]] — two bounded Linux
+operations validated, current-report parsing/loading/rendering and headless explorer
+checks pass; Lintap capture/correlation remains pending.
+
 Next developer assignment: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/dev_handoff]]
 — Linux mixed-sensor backlog: stage-level measurements, controlled baseline,
 bounded repair iterations, upstream drain accounting and original-load gates.

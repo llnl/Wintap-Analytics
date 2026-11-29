@@ -10364,6 +10364,18 @@ completeness/latency and shutdown gates without establishing a dominant cause. A
 and reverse-order repeat remain; no repair, deployment, commit or push was performed.
 <!-- GROUND_TRUTH: ../wintap/devtools/linux_mixed_sensor_soak.py; ../wintap/wintap/core/infrastructure/AttributionRetryQueue.cs; ../wintap/wintap/core/infrastructure/LinuxSensorDiagnostics.cs; ../wintap/wintap/core/etl/extract/ProcessStopSerializer.cs -->
 
+## [2026-11-28] implementation | Current Caldera report workflow validation
+
+Executed bounded discovery and file/network/child operations on the disposable
+Linux target, without starting Lintap. Retained failed encoding/multiline experiments;
+final two operations pass five links with checked output markers and exit codes.
+Updated plaintext/scoped parsing, v2 runner/fetch checks, explicit DuckDB/schema
+loading, unified renderers and explorer paths/selection behavior. Live readback,
+Markdown/PNG rendering and headless explorer filtering pass; test agent stopped.
+Created [[wiki/tool/caldera-report-workflow]], updated tool review/index. Private
+reports remain outside wiki; telemetry coverage awaits the finished Lintap build.
+<!-- GROUND_TRUTH: ../Wintap-Analytics/annotations/acme4/caldera/README.md; wiki/tool/caldera-report-workflow.md -->
+
 ## [2026-11-28] verification | Option 1 all-three lifecycle recovery
 
 Completed original-load all-three comparison: 7,376/7,376 child lifecycle and
