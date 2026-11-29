@@ -1,5 +1,17 @@
 # Wintap Ecosystem Wiki Index
 
+Next developer assignment: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/dev_handoff]]
+— Linux mixed-sensor backlog: stage-level measurements, controlled baseline,
+bounded repair iterations, upstream drain accounting and original-load gates.
+Milestone engineering report for review:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/milestone-engineering-report]]
+— baseline-to-current results, incomplete original-burst qualification, proposed
+completion tiers and 2–4-week bounded / 4–7-week structural planning ranges.
+Current checkpoint: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification#Linux mixed-sensor B0 instrumentation checkpoint — 2026-11-28]] — process-only passed its cell oracle; process+file remains incomplete after forced stop; process+network and two order-reversed all-three readbacks show major lifecycle/file-network gaps and prolonged shutdown. The all-three symptom reproduces, but stage-level causal localization remains open.
+Repair options: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/backlog-options-review]] — retained metrics localize a nearly saturated shared resolver stage; bounded read reuse/coalescing, lifecycle isolation and restricted collection are compared. FileOps self-drop is intentional self-I/O filtering, not workload loss.
+Option 1 candidate: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification#lmb-01 all-three comparison — lifecycle recovery, remaining coverage/tail gaps]] — process+network 7,392/7,392 and all-three 7,376/7,376 lifecycle/lineage presence checks, sharply reduced read pressure and short shutdown; 232 Linux regressions pass. Latency/file/TCP/accounting/resource gates remain partial.
+Latest qualification: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification#Opt-in readiness/barrier 20-minute result — 2026-11-29]] — opt-in readiness/window drain passes 7,392 lifecycle/TCP-owner and 29,568 file-path presence checks, but two fresh-state burst cells reproduce severe tails, operation gaps and retry refusals. Original burst support remains unqualified; 249 Linux tests pass. One-worker resolver profiling improves recovery but still fails tails/coverage; defaults unchanged.
+
 Linux pre-Esper parent-attribution source follow-up:
 [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification#Parent attribution follow-up — 2026-11-28]]
 — immediate lifecycle registration, bounded parent retries and known-link preservation;

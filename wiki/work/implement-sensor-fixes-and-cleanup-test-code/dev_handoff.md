@@ -1,5 +1,5 @@
 ---
-title: "Dev Handoff: Sensor Fixes and Test Cleanup Closeout"
+title: "Dev Handoff: Linux Mixed-Sensor Backlog Repair"
 type: concept
 confidence: medium
 grounded_by:
@@ -9,20 +9,336 @@ grounded_by:
   - ../wintap/global.json
   - ../Wintap-PyUtil/tests/README.md
   - streamlit/projects/SmokeTests/tests/README.md
+  - ../wintap/wintap/core/infrastructure/ProcessResolver.cs
+  - ../wintap/wintap/core/infrastructure/EventChannel.cs
+  - ../wintap/wintap/core/infrastructure/AttributionRetryQueue.cs
+  - ../wintap/wintap/platform/linux/sensor/shared/BaseEbpfSensor.cs
+  - wiki/work/host-process-identity-patch/grouped-retry-design-notes.md
 policy: agent-editable
-last_validated: 2026-11-25
+last_validated: 2026-11-28
 repo_scope: cross-repo
-implementation_area: analytics
+implementation_area: data-pipeline
 event_domain: cross-domain
-audience: llm-agent
+audience: mixed
 status: draft
 source_paths: wiki/work/implement-sensor-fixes-and-cleanup-test-code; ../wintap/tests; ../Wintap-PyUtil/tests
 tags: [feature-work, dev-handoff, sensor-fixes, testing, cross-repo]
 ---
 
-# Dev Handoff: Sensor Fixes and Test Cleanup Closeout
+# Dev Handoff: Linux Mixed-Sensor Backlog Repair
 
-## Current checkpoint
+## Active assignment — 2026-11-28
+
+**Milestone review update — 2026-11-29:** read
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/milestone-engineering-report]]
+before further work. It summarizes retained improvements, replicated fresh-burst
+failures, proposed qualification tiers and effort ranges. The original workload,
+identity/parent invariants and B0–B4 gates below remain the contract; later results
+do not convert diagnostic configuration or presence-only passes into acceptance.
+The next bounded iteration/structural checkpoint is proposed for review, not new
+authorization. Target work, default promotion and deployment remain separate.
+
+**Diagnose and repair severe Linux lifecycle backlog under mixed process/file/network
+collection, preserving the parent-attribution milestone's correctness.** Return a
+measured causal explanation, the smallest effective repair, reproducible qualification
+and an explicit supported-load/recovery envelope. This is a developer assignment
+plan, not a claim that the backlog is fixed.
+
+Wintap owns implementation in `../wintap`; Wintap-Analytics owns this wiki. Read the
+destination `AGENTS.md` and Engineer/Developer instructions before editing; follow
+its instruction/audit workflow in `../wintap/developer_docs/`. Preserve historical
+telemetry, installed configuration and dirty work. The previous milestone commit
+authorization does not authorize another commit/push or package/service replacement.
+
+### Baseline and retained evidence
+
+- Source milestone **`318f14e`**, wiki milestone **`87bb31e`**. Verify ancestry and
+  current dirty state rather than assuming a branch name. An incidental arm64-publish
+  change to `shared/WintapAPI/packages.lock.json` was deliberately left uncommitted;
+  do not silently include or revert it.
+- Parent repair: immediate lifecycle registration, separate bounded parent retries,
+  known-lineage preservation, removal of child-time-as-parent-birth fallback.
+  **222 Linux tests passed**; two one-hour lower-load mixed runs passed **12,528
+  pairs**. Retry counters show attempts exercised, not individually traced recoveries.
+- Failed high-load development run: **8,576 pairs**, **3,284 failed pair checks**;
+  fork receipt lag median **183.24 s**, p95 **348.11 s**, max **357.83 s**.
+  File/TCP retry invocations **449,204**, capacity refusals **264,524**. Retained log
+  inspection found file sender high-water **13,762**, capacity **524,288**.
+  Clean serializer drain did not establish upstream completeness.
+- Process-only isolation passed **8,352 pairs**, fork receipt lag median **0.229 s**,
+  p95 **1.997 s**, max **2.697 s**. It used the earlier candidate; repeat controlled
+  comparisons against the committed milestone.
+- Failed-run logs contain no DuckDB timing summaries. Sampled file sends implicate
+  resolution more than Esper, but do not establish lock-level causality. Inspected
+  file ring counters showed no reservation failures; lifecycle loss remains unlocated.
+
+See [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification#Parent attribution follow-up — 2026-11-28]].
+Earlier pending states there are historical; corrected one-hour results are the
+milestone outcome.
+<!-- GROUND_TRUTH: wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification.md -->
+
+Private evidence discovery (substitute locally supplied VM/account roots; persist
+only anonymized summaries in the wiki):
+
+- Development VM native home: `lintap-parent-soak-20261128-01/` (failed mixed),
+  `lintap-parent-soak-20261128-process-only/` (isolation).
+- Each target native home: `lintap-parent-target-soak-20261128-01/` (earlier candidate,
+  one target lineage failure), `lintap-parent-target-soak-20261128-02/` (corrected pass).
+- Read `expected-links.jsonl`, `lineage-failures.json`, `summary.json`,
+  `collector-result.json`, `resources.jsonl`, `runtime/Logs/Lintap.log`,
+  `runtime/event_store/main.pid-v2.duckdb`, and `data/raw_sensor/raw_process/`.
+- Prior workload/analyzer: `parent_attribution_soak.py` in the initiating session's
+  approved private temporary directory. It is uncommitted and may not be portable.
+  Recover if available; create a versioned parameterized replacement in Wintap's
+  existing validation structure. Preserve old evidence and cite the new live source.
+- Previous builds: native Linux SDK **10.0.402**, runtime **10.0.13**, self-contained
+  `linux-arm64`. Recheck current tools and available disposable VMs. Use isolated
+  native app/runtime/data roots. Prior installed services were stopped/failed;
+  confirm exclusive capture instead of assuming their current state.
+
+### Working hypothesis and source map
+
+Owner misses and per-event retries may compete with lifecycle registration for the
+resolver lock: late births cause more misses, producing more lookup work and still
+later births. Inline maintenance may amplify stalls. Establish the dominant cost
+before choosing a structural repair.
+
+Paths below are relative to `../wintap/wintap/`:
+
+| Source | Relevant behavior |
+|---|---|
+| `platform/linux/sensor/shared/BaseEbpfSensor.cs` | Callbacks execute inside `ring_buffer__poll`; stop lacks explicit detach-and-drain proof. |
+| `platform/linux/sensor/ebpf/{CloneSensor,ExecveSensor,ExitSensor,NetworkSensor}.cs` | Synchronous enrichment/delivery; Exit queries historical resolver before constructing its message. |
+| `platform/linux/sensor/ebpf/FileOpsSensor.cs` | Identity lookup before sender admission; queue/service counters and aggregation. |
+| `core/infrastructure/EventChannel.cs` | Producer/channel/fallback lookup duplication; early retry returns omit measured resolution timing. |
+| `core/infrastructure/ProcessResolver.cs` | Shared `_dbLock`; cache publication after Start upsert; procfs and inline maintenance under lock. |
+| `core/infrastructure/AttributionRetryQueue.cs` | Individual-event owner retries, shared capacity, synchronous pump. Ten one-second attempts are not a strict ten-second wall-clock bound under load. |
+| `core/infrastructure/{DuckDbOperationMetrics,AttributionTrace}.cs` | Existing opt-in diagnostics to extend. |
+| `platform/linux/sensor/ebpf/tracers/` | Primary/fallback submission/filter/loss accounting; lifecycle reserve failures currently return without sufficient counters. |
+| `core/infrastructure/WintapSvcCore.cs` and ETL subscribers | Sensor/retry/window/serializer shutdown boundaries. |
+
+<!-- GROUND_TRUTH: ../wintap/wintap/core/infrastructure/ProcessResolver.cs §RegisterProcess, GetPidHash, MaybeRunMaintenanceLocked; ../wintap/wintap/core/infrastructure/EventChannel.cs §SendCore; ../wintap/wintap/core/infrastructure/AttributionRetryQueue.cs §Pump; ../wintap/wintap/platform/linux/sensor/shared/BaseEbpfSensor.cs §Stop -->
+<!-- SYNTHESIS: feedback-loop hypothesis inferred from synchronous paths and mixed/process-only contrast; dominant cause unproven -->
+
+## Measurement contract
+
+Record per-run manifests: revision/dirty-diff hash, managed and actual loaded tracer
+hashes, selected tiers/attached hooks, SDK/runtime/kernel/architecture, VM CPU/RAM,
+storage, effective config/environment, queue/cache/retry bounds, workload version/
+seed/rate, diagnostic flags and capture/drain times. Use fresh isolated resolver
+state for matched comparisons; aged state is a later separate dimension. Normal
+Esper/ETL remains enabled for acceptance runs.
+
+| Boundary | Required measurements |
+|---|---|
+| Workload | Requested/actual pairs per second; file operations/bytes and TCP connections/bytes; burst markers, independent birth/exit evidence, completion acknowledgments and errors. Record slowdown of the generator itself. |
+| Kernel | Per sensor/tier: eligible events, deliberate filters, submissions, failed reservations and available pending evidence. Read maps without per-event subprocesses. Unavailable counters are not zero. |
+| Poller | Callback entry/exit/count, service time, last progress, poll errors; kernel-occurrence-to-callback p50/p95/p99/max per sensor in fixed windows. Timestamp entry before enrichment. |
+| Resolver | Calls/hits/misses by stream/entry point; separate lock wait, lock hold, SQL, procfs and maintenance time; histograms, rates, errors and redundant queries per original event. Distinguish cache and durable misses. |
+| Lifecycle | Callback-to-registration latency, cache visibility and durable completion if separated; fork/exec/Stop/Refresh counts, pending exits and parent repair outcomes. |
+| Queues | Admissions/removals/refusals/errors, depth, estimated retained bytes, high-water, oldest age, arrival/service rates. Separate file sender, owner retry, parent retry and any new queues. |
+| Retries | Unique events, attempts, unresolved groups, success/refusal/exhaustion/shutdown outcomes, actual residence and overdue age; retain first-arrival/deadline. |
+| Output | Channel/Esper time, projection acceptance, aggregation counts/bytes, serializer acceptance, durable Parquet readback and window residue. Send return is not durability. |
+| Resources | Interval CPU, thread/lock contention, allocations/GC pauses, RSS, thread count, disk latency/throughput; correlate with Refresh, maintenance, bursts and drain. |
+| Shutdown | Quiesce/detach, kernel drain, registration/managed drain, retries, Esper and Parquet: elapsed time, outstanding work and incomplete/timeout results at each stage. |
+
+Enable `WINTAP_DUCKDB_DIAGNOSTICS=1`; supplement its mean/max summaries with tail
+histograms and stage attribution where needed. Use bounded
+`WINTAP_EXPERIMENT_ATTRIBUTION_TRACE_PATH`/trace budgets for selected workload
+lifetimes; include parent retries, currently missing a queue observer. Report trace
+loss/budget exhaustion and measure overhead with a matched tracing-off control.
+Finalize timings on early returns so retry admission is measured. Avoid synchronous
+per-event diagnostic I/O on the hot path.
+
+Use monotonic time for elapsed durations and explicit mappings for kernel/managed
+clocks; distinguish boot time from monotonic time. Preserve telemetry timestamps.
+Birth `EventTime` is not exec occurrence time. Historical fork receipt lag uses a
+workload timestamp taken after reading the PID pipe and a message timestamp after
+some enrichment; it is not exact ring residence. Add separate diagnostic boundaries.
+
+For each defined capture interval reconcile **input = forwarded + intentional
+filter/aggregation contribution + explicit loss + outstanding**. Retry attempts
+are not new events. File aggregation requires `EventCount`/byte conservation rather
+than row equality; TCP packets do not equal connection rows. At final drain report
+all outstanding work and uninstrumented gaps; independently read back Parquet.
+
+### Correct the workload oracle before using it as an acceptance gate
+
+1. Match PID plus independently observed birth/lifetime and run scope, not PID alone.
+   Detect reuse and time ambiguity explicitly.
+2. Keep 75% parent-waits and 25% parent-exits-first. Check birth lineage on fork;
+   require original parent on later Start/Stop only for wait cases. Allow legitimate
+   reparenting and retain separate fork/exec observations.
+3. Acknowledge every child's file/TCP completion and exit, including orphaned children.
+   Original runner waited only for parents. Check ancillary commands individually;
+   the final shell `wait` masked unsupported shared-mount `df` failures.
+4. Use deterministic file payloads and TCP client/server acknowledgments. Validate
+   ownership and count/byte semantics for supported attached hooks; missing capability
+   is a separately reported limit, not a silent pass.
+5. Replace the fixed 35-second tail with measured recovery/drain and a declared
+   timeout. Test both stop-under-load and workload-complete-then-drain. A longer
+   wait alone cannot establish a sustained-backlog fix.
+
+## Bounded execution plan
+
+### B0 — Instrumented baseline and localization
+
+Keep instrumentation-only changes separately reviewable against `318f14e`.
+Original pattern: **16 pairs/batch, 128 every twentieth batch, three-second
+inter-batch pause**, file I/O, loopback TCP and exec, five-minute Refresh. Keep the
+workload identical when disabling sensors.
+
+Run process-only, process+file, process+network, and all-three on the same VM/resource
+allocation, sequentially to avoid test contention. Smoke first, then **20-minute
+runs** spanning the historical failure onset (about eight minutes) and several
+Refresh cycles. Target remaining isolation runs if a culprit is already clear.
+Repeat the critical contrast once, reversing order, to establish reproducibility.
+
+Deliver a synchronized timeline of actual rates, callback/registration latency,
+queue age, lock wait/hold, retry work, maintenance and resource pressure. Classify
+missing events as kernel loss, unconsumed kernel tail, managed loss, attribution,
+projection/output, oracle error or unlocated. Retry/maintenance/Esper bypasses can
+test a hypothesis but are diagnostic-only altered-semantics runs.
+
+**Checkpoint:** establish the dominant measured cost and mechanism. If two matched
+original-load runs do not reproduce, compare artifacts/config/rates and report a
+reproduction gap instead of optimizing an assumed cause.
+
+**Execution status — 2026-11-28:** process-only completed with its independent
+7,376-pair lifecycle/lineage oracle passing. Process+file completed the workload but
+required forced termination while stopping FileOps; it is not clean-drain evidence.
+Process+network completed 7,456 pairs and reached serializer/ETL completion, but
+independent readback found only 4,092 expected child Stops, severe observation-to-
+receipt delay, TCP retry capacity refusals/exhaustion, and a 99-second stop. It fails
+proposed lifecycle/latency and 90-second shutdown gates; controlled TCP exchange
+completeness remains unproven because output is sampled/aggregated. These cells show
+serious upstream delay under both FileOps and Network isolation, but do not isolate a
+dominant mechanism. The subsequent all-three cell completed **7,472 acknowledged
+pairs**, but independent readback found **5,943 Starts, 2,690 Stops and 2,649 full
+parent/Start/Stop assertions**. FileOps was partial, with measured kernel self-drops
+and an approximately **6m58s FileOps stop**; overall stop-to-shutdown was about
+**8m29s**. TCP remained sampled/aggregated and incomplete for the oracle; retries
+reported capacity refusals/exhaustion. All-three confirms the lifecycle/backlog and
+drain failure under combined load, but does not locate one dominant cause. Complete
+the reverse-order critical contrast and stage attribution before source repair. The
+reverse-order all-three contrast has since completed **7,488 pairs** and independently
+found **5,774 Starts, 2,792 Stops and 2,737 complete lineage assertions**; FileOps
+remained partial, and shutdown took **9m06s**. This reproduces the severe all-three
+symptoms across run order, but still does not identify a dominant stage or justify a
+repair. See [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification]].
+
+### B1 — Smallest effective repair
+
+Choose one measured hypothesis per iteration. Preferred sequence when supported:
+
+- Remove redundant owner/history/fallback queries and reuse valid lifetime evidence.
+- Shorten critical sections: procfs outside the DB lock with state/lifetime
+  revalidation; bounded incremental maintenance. Moving a long sweep to another
+  thread while keeping the same lock does not isolate it. Preserve retention policy.
+- Coalesce repeated misses if they dominate. Follow
+  [[wiki/work/host-process-identity-patch/grouped-retry-design-notes]]: notify outside
+  resolver locks, validate each member against lifetime coverage, preserve payloads,
+  timestamps and deadlines, bound events/bytes/groups/work per turn and ensure
+  fairness. Negative caching needs event-time scope and lifecycle invalidation.
+
+Each iteration: state expected metric movement, add relevant correctness tests,
+run Linux regressions, repeat the failing cell/control, and retain or reject based
+on measured improvement and correctness. Report CPU/latency/memory tradeoffs.
+
+Budget **up to three source-repair iterations after B0**, each with a smoke and
+20-minute comparison. Stop early on a correctness regression. If acceptance remains
+out of reach, causality changes or no clear improvement emerges, return the findings
+for design review rather than starting a fourth speculative variant.
+
+### B2 — Structural isolation if evidence requires it
+
+If synchronous persistence/callback service remains dominant, take a Wintap design/
+instruction review checkpoint before a larger redesign, with measured justification:
+
+- Fast bounded native-payload copying off pollers; never retain native pointers
+  past callback lifetime. Reserve lifecycle capacity/service rather than a shared
+  bulk FIFO. Preserve source ordering and existing cross-source race handling.
+- Lifetime-aware in-memory identity visibility with ordered/batched persistence only
+  if necessary. Specify Start/Stop/Refresh/parent repair ordering, pending reads,
+  persistence failure, eviction, crash/restart and shutdown behavior. Preserve
+  immediate registration semantics; owner retries must not delay lifecycle state.
+- Ring/queue enlargement and longer retries are sensitivity experiments, not
+  throughput repairs. Define memory bounds and overload policy explicitly.
+
+If B1 suffices, record why B2 is unnecessary rather than implementing it anyway.
+
+### B3 — Complete capture/drain accounting
+
+Implement or prove staged completion: quiesce/detach producers while retaining
+readable rings/maps; drain submitted records; finish managed processing/lifecycle
+registration; drain retries; complete Esper windows; finish serializers/Parquet.
+Cover primary/fallback and auxiliary attachments, stop races and native-pointer
+lifetime. Define bounded stage waits and explicit incomplete outcomes instead of
+silent abandonment or indefinite joins. Exercise delay/failure injection and a
+fresh stop-under-backlog capture independently of the throughput repair.
+
+### B4 — Original-load qualification and overload recovery
+
+After stabilization: **two passing 20-minute original-load development captures**,
+then **one-hour original-load mixed captures on each disposable target**, with
+matched manifests, isolated resources, normal ETL and independent readback. Do not
+substitute the prior four/32-pair target workload. If capacity cannot sustain the
+rate, quantify the limit and return an incomplete gate.
+
+Add a bounded 0.5x/1x/1.5x/2x rate ramp, stopping at first clear overload, then 1x
+and idle recovery. Hold levels long enough to separate burst recovery from growing
+age; measure actual rates. This characterizes capacity, not arbitrary lossless load.
+Cover Refresh/retention, PID reuse, no birth, late parent, Stop-before-Start, repeated
+exec, noisy-owner fairness, overflow and shutdown during pending retries.
+
+## Acceptance gates and return package
+
+These are **proposed engineering targets**, not existing product guarantees. Freeze
+definitions with the baseline; explain requested changes rather than relaxing gates
+after failure.
+
+| Original 1x load gate | Pass condition |
+|---|---|
+| Process correctness | All expected parent/child/fork/Stop observations and applicable lineage pass; no fabricated birth or PID-reuse cross-link. |
+| File/TCP correctness | Supported controlled observations, aggregate counts/bytes and ownership reconcile; unsupported hooks/unresolved evidence explicit. |
+| Latency | Kernel-occurrence-to-registration p99 <2 s, max <5 s after declared startup rundown; separate callback lag and validate clock mapping. |
+| Stability/recovery | No sustained upward queue-age/depth trend; return to baseline range within 30 s after a burst. Report rolling and whole-run tails. |
+| Accounting | Zero unexplained loss, zero ring/managed overflow, zero controlled-workload retry refusal/exhaustion at 1x. Overload loss is explicit, not a 1x pass. |
+| Resources | Bounded queues/caches; RSS and retained bytes plateau over repeated load/recovery cycles; CPU headroom/GC reported. Final RSS alone is insufficient. |
+| Shutdown | Every stage completes, no unexplained outstanding work, within the test VMs' 90-second stop budget, no forced termination. |
+| Regression | Existing 222-case Linux baseline plus relevant new tests pass. Shared Windows semantics tested as applicable; native Windows acceptance remains separate. |
+
+Example commands, subject to current destination SDK/test instructions:
+
+```sh
+dotnet test tests/Lintap.Tests/Lintap.Tests.csproj --artifacts-path <native-build-root> --logger 'console;verbosity=minimal'
+dotnet publish wintap/Lintap.csproj -c Release -r linux-arm64 --self-contained true --artifacts-path <native-build-root> -o <native-publish-root>
+```
+
+Build changed BPF objects with the repository's Linux build flow and hash the
+actual loaded objects; managed publish alone does not deploy diagnostic probe
+changes. Select shared resolver/queue/retention and sensor regressions for the
+changed behavior, including lifetime invalidation, fairness and stop races.
+
+Return:
+
+1. Causal explanation with competing hypotheses tested and baseline/candidate timelines.
+2. Reviewable source/tracer/test changes plus versioned runner/analyzer and commands.
+3. Iteration table: hypothesis, revision/config, measured movement, correctness,
+   retain/reject decision and unresolved limits; retain failed evidence.
+4. Comparison table: actual input rates; stage p50/p95/p99/max; lock/SQL costs;
+   events versus attempts; queue age/bytes; completeness/ownership; resources/drain.
+   Private manifests and raw evidence stay private; wiki summaries are anonymized.
+5. Updated [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification]],
+   [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/implementation_plan]]
+   checklist and `wiki/log.md`. Promote verified semantics into canonical pages after
+   stabilization. Follow `AGENTS.md` privacy rules.
+6. **Pass/partial/blocked** for each gate, with next actionable steps and explicit
+   package/service, commit/push disposition.
+
+## Earlier feature closeout context — retained, not the active backlog assignment
+
+### Prior checkpoint
 
 Use the latest `feature/implement-sensor-fixes-and-cleanup-test-code` tips, not
 the original transfer commits. Feature work is committed/pushed in the related
@@ -58,7 +374,7 @@ See [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification]] for
 scoped passes, failed rounds and evidence limits. Counts are recorded results,
 not claims of a fresh rerun during this review.
 
-## Next gates
+### Separate closeout gates
 
 1. Run native Windows build/discovery/filtering and focused execution using
    `../wintap/tests/Wintap.Tests/README.md`; record actual stable SDK and platform.
@@ -76,7 +392,7 @@ audit, symmetric private-network namespace, and host OS-family labeling.
 Unselected NFS attribution, interactive-session and listening-socket TODOs are
 still intake, not an approved implementation queue.
 
-## Ownership and evidence rules
+### Ownership and evidence rules
 
 Wintap owns sensor/shared API/ETL code and its `developer_docs` instructions/audits.
 PyUtil owns canonical DBT; Lintap owns supporting packaging; Analytics owns tests,

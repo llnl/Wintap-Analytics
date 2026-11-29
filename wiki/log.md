@@ -5,6 +5,57 @@ Query: `grep "^## \[" log.md | tail -10`
 
 ---
 
+## [2026-11-28] verification | Option 1 process+network improvement
+
+Candidate completed 7,392 acknowledged pairs and passed all independent child
+lifecycle/Start-lineage assertions. Steady-window identity-read SQL fell roughly
+eightfold, measured resolver pressure fell sharply, retry refusals/exhaustion were
+zero, and shutdown took 3.46 s. Maximum receipt delay still exceeded 5 s and TCP
+output lacked 14 expected owners; full accounting remains open. Candidate retained
+for all-three comparison, now running. No deployment, commit or push.
+<!-- GROUND_TRUTH: ../wintap/devtools/linux_mixed_process_readback.py; ../wintap/wintap/core/infrastructure/ProcessResolver.cs; ../wintap/wintap/core/infrastructure/ProcessLookupSnapshotCache.cs -->
+
+## [2026-11-28] implementation/verification | Option 1 lookup candidate smoke
+
+Implemented bounded Linux PID/lifetime lookup snapshots under human authorization;
+230 Linux regressions and Release arm64 publish pass. Independent 180-second smoke
+readback passes 1,056/1,056 child lifecycle and parent-lineage checks; stop-to-exit
+5.04 seconds. Recovered completion after host tool timeout without duplicate capture.
+Original-load 20-minute process+network comparison is running; full correctness,
+throughput and shutdown acceptance remain pending. No deployment, commit or push.
+<!-- GROUND_TRUTH: ../wintap/wintap/core/infrastructure/ProcessLookupSnapshotCache.cs; ../wintap/devtools/linux_mixed_process_readback.py; ../wintap/devtools/linux_mixed_candidate_run.py -->
+
+## [2026-11-28] review | Mixed-sensor backlog repair options
+
+Re-read retained development-VM logs: median reported resolver lock occupancy is
+21.41% in process-only versus 98.06–98.30% in mixed cells over matched steady windows.
+Selected mixed intervals show historical identity/hash SQL dominating serialized
+time, with multi-second maintenance stalls. Recorded bounded read-reuse/coalescing,
+lifecycle isolation and restricted-collection options plus a causal intervention
+proposal. Corrected FileOps self-drop interpretation to intentional collector-I/O
+filtering. No source changes, new capture, deployment or acceptance claim.
+<!-- GROUND_TRUTH: ../wintap/wintap/core/infrastructure/ProcessResolver.cs; ../wintap/wintap/core/infrastructure/DuckDbOperationMetrics.cs; ../wintap/wintap/platform/linux/sensor/ebpf/tracers/file_ops_tracer.bpf.c -->
+
+## [2026-11-28] verification | Linux mixed-sensor B0 all-three readback
+
+Recorded the matched root-run all-three cell: 7,472 workload pairs, 5,943 expected
+child Starts, 2,690 Stops, 2,649 complete lineage assertions, partial FileOps hooks,
+controlled file-identity gaps, TCP evidence limits and an 8m29s stop-to-shutdown.
+The run confirms severe mixed-load backlog/drain failure but not a single dominant
+cause; reverse-order contrast and stage localization remain. No repair, commit, push
+or package/service replacement was performed.
+<!-- GROUND_TRUTH: ../wintap/devtools/linux_mixed_sensor_soak.py; ../wintap/wintap/core/shared/ProcessIdentity.cs; ../wintap/wintap/platform/linux/sensor/ebpf/FileOpsSensor.cs; ../wintap/wintap/platform/linux/sensor/ebpf/NetworkSensor.cs; ../wintap/wintap/core/infrastructure/AttributionRetryQueue.cs -->
+
+## [2026-11-28] verification | Linux mixed-sensor B0 reverse-order contrast
+
+Recorded a fresh order-reversed all-three capture: 7,488 acknowledged pairs,
+5,774 expected child Starts, 2,792 Stops, 2,737 complete lineage assertions and
+9m06s stop-to-shutdown. Partial FileOps capability, controlled file-identity gaps,
+TCP evidence limits, kernel self-drops and retry refusals/exhaustion remain. The
+symptom reproduces across run order, but stage-level causality is unresolved; no
+repair, commit, push or package/service replacement was performed.
+<!-- GROUND_TRUTH: ../wintap/devtools/linux_mixed_sensor_soak.py; ../wintap/wintap/core/shared/ProcessIdentity.cs; ../wintap/wintap/platform/linux/sensor/ebpf/FileOpsSensor.cs; ../wintap/wintap/core/infrastructure/AttributionRetryQueue.cs -->
+
 ## [2026-11-24] approval | Stable .NET 10 development SDK selection
 
 Architect approved Wintap `developer_docs/instructions/sdk-01-stable-dotnet-10-selection.md`;
@@ -10260,3 +10311,208 @@ record. Source milestone: `../wintap` commit `318f14e`. Scope includes 222 passi
 captures (12,528 pairs); high-load backlog remains unresolved. Incidental arm64
 publish lockfile change excluded. No push or package/service replacement authorized.
 <!-- GROUND_TRUTH: wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification.md -->
+
+## [2026-11-28] handoff | Linux mixed-sensor backlog repair
+
+Human requested a developer assignment. Updated existing dev handoff with source
+milestone/evidence discovery, measurement definitions, workload/oracle corrections,
+controlled isolation matrix, three bounded repair iterations, conditional structural
+review, kernel-to-Parquet shutdown accounting and original-load acceptance targets.
+Retained earlier closeout context; linked checklist/index. No implementation or new
+capture performed. Resolver-contention feedback remains a hypothesis to measure.
+<!-- GROUND_TRUTH: wiki/work/implement-sensor-fixes-and-cleanup-test-code/dev_handoff.md -->
+
+## [2026-11-28] verification | Linux mixed-sensor B0 instrumentation checkpoint
+
+Recorded Wintap v2 workload/instrumentation smoke, SDK 10.0.402 Linux test results
+(4 focused and 226 total passing), and Release publish. Smoke shutdown completed;
+FileOps hooks were partial and workload/Refresh settings did not match B0. One
+interval's DB-lock wait exceeded lock-hold time, a hypothesis signal only. B0 remains
+open for matched isolation captures and readback; no causal finding or repair claimed.
+<!-- GROUND_TRUTH: wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification.md -->
+
+### Smoke follow-up
+
+Rebuilt and ran a root-privileged 3-minute handoff-rate smoke on the development VM:
+1,072/1,072 workload child acknowledgments, active process/file/network sensors,
+partial FileOps hooks, clean SIGTERM shutdown and independently readable raw Parquet.
+The first unprivileged launch and ignored-background-SIGINT attempt are explicitly
+excluded. FileOps queue/retry pressure and resolver lock wait guide the next matched
+tests only; no cause is established. Matched 20-minute cells and identity/lineage
+readback remain outstanding.
+
+Process-only 20-minute B0 cell completed in 1,202.98 s at the requested workload:
+7,376 acknowledged child pairs, all with independently read-back Start/Stop and
+immediate-parent PID/birth-hash matches; process serializers and ETL shut down cleanly.
+Process+file cell has started with the same candidate/workload, partial FileOps hooks,
+and network disabled. Remaining cells, reverse-order repeat and causal analysis are
+open.
+
+Correction: process+file workload finished (7,488 pairs), but shutdown hung inside
+`FileOpsSensor.Stop()` after plugin unregistration; source confirms the collector stop
+path was reached, while the exact blocking stop sub-phase remains unresolved. The disposable
+collector was forcibly terminated after preserving evidence. FileOps queue depth
+reached 187,106 and sampled delivery latency exceeded 60 seconds; root contribution to
+process backlog remains to be compared. Cell is incomplete pending readback and clean
+shutdown. Process+network then completed the matched 20-minute workload (7,456 pairs)
+and serializer/ETL shutdown. Identity-level readback found 6,911 expected child Starts,
+4,092 Stops, 6,896 parent-hash matches, and 4,067 complete child/parent/Stop assertions;
+present-row receipt delays were hundreds of seconds. TCP retry refusals/exhaustion were
+observed; TCP completeness remains unproven because output is sampled/aggregated. The
+99-second shutdown exceeded the proposed 90-second budget. This cell fails process
+completeness/latency and shutdown gates without establishing a dominant cause. All-three
+and reverse-order repeat remain; no repair, deployment, commit or push was performed.
+<!-- GROUND_TRUTH: ../wintap/devtools/linux_mixed_sensor_soak.py; ../wintap/wintap/core/infrastructure/AttributionRetryQueue.cs; ../wintap/wintap/core/infrastructure/LinuxSensorDiagnostics.cs; ../wintap/wintap/core/etl/extract/ProcessStopSerializer.cs -->
+
+## [2026-11-28] verification | Option 1 all-three lifecycle recovery
+
+Completed original-load all-three comparison: 7,376/7,376 child lifecycle and
+Start-lineage presence checks, 8.58 s clean shutdown, zero reported retry refusals/
+exhaustion, and substantially reduced resolver identity-read SQL. Native Linux tests
+now pass 232/232. Strict receipt-delay tails and file/TCP owner/path presence gaps
+remain; FileOps hooks are partial and upstream/resource accounting is not closed.
+Retain candidate as a measured backlog improvement, not full mixed-sensor acceptance.
+Updated verification, plan, index and Wintap audit; no commit, push or deployment.
+<!-- GROUND_TRUTH: ../wintap/devtools/linux_mixed_process_readback.py; ../wintap/wintap/core/infrastructure/ProcessLookupSnapshotCache.cs; ../wintap/developer_docs/audits/lmb-01-bounded-identity-read-coalescing.md -->
+
+## [2026-11-29] diagnostic launch | Residual mixed-sensor gaps and burst tails
+
+Human requested next test. Launched fresh five-minute all-three diagnostic capture
+with the measured candidate, unchanged workload rate/bursts, bounded attribution
+trace and two-second resource sampling. Normal ETL retained; trace budget/coverage
+must be qualified before interpreting absent receipts. Independent readback and
+stage/resource analysis pending; not acceptance, deployment or a new repair claim.
+<!-- GROUND_TRUTH: ../wintap/devtools/linux_mixed_candidate_run.py; ../wintap/wintap/core/infrastructure/AttributionTrace.cs -->
+
+## [2026-11-29] diagnostic | Startup ordering evidence and trace-budget limit
+
+Five-minute capture passes 1,840 lifecycle/lineage presence checks and shuts down
+in 4.37 s. Trace budgets exhausted after about 61 s; 69 missing file owner/path
+pairs remain unclassified. Both missing TCP owners reached owner resolution/Esper
+before TCP callback initialization and ETL readiness. Corrected workload launch gate
+to explicit ETL readiness plus Network capability and launched a fresh diagnostic
+comparison, same collector artifact and bounded budgets. No blanket downstream-loss,
+steady-state acceptance, deployment or commit claim.
+<!-- GROUND_TRUTH: ../wintap/devtools/linux_mixed_trace_readback.py; ../wintap/devtools/linux_mixed_candidate_run.py; ../wintap/wintap/core/etl/extract/TcpConnectionSerializer.cs; ../wintap/wintap/core/etl/WintapETL.cs -->
+
+## [2026-11-29] diagnostic | Readiness control and final TCP batch
+
+Readiness-controlled five-minute run passes 1,824 lifecycle checks and all 7,296
+expected file owner/path presence checks. All 16 absent TCP owners belong to the
+final workload batch; trace lacks final-batch coverage after budget exhaustion.
+TCP query emits at 10-second context termination. Launched same-artifact diagnostic
+with explicit 15-second post-workload wait to test window residue. No shutdown
+repair, byte-conservation, resource-plateau or acceptance claim.
+<!-- GROUND_TRUTH: ../wintap/wintap/core/etl/esper/tcp.epl; ../wintap/devtools/linux_mixed_candidate_run.py; ../wintap/devtools/linux_mixed_process_readback.py -->
+
+## [2026-11-29] diagnostic | Readiness and TCP context-tail control passes presence
+
+Same-artifact five-minute run with ETL-ready workload gate and explicit 15-second
+pre-stop wait passes 1,824 lifecycle/Start-lineage and TCP-owner presence checks,
+all 7,296 file owner/path pairs, and all expected unique TCP port presence checks.
+SIGTERM-to-exit 5.60 s excludes the added wait. Supports context-window residue as
+the prior final-batch TCP-gap mechanism; not a shutdown flush repair or full byte/
+operation conservation. Trace still saturates early; strict tails/resources and
+staged accounting remain open. No managed repair, deployment, commit or acceptance.
+<!-- GROUND_TRUTH: ../wintap/devtools/linux_mixed_candidate_run.py; ../wintap/devtools/linux_mixed_process_readback.py; ../wintap/wintap/core/etl/esper/tcp.epl -->
+
+## [2026-11-29] verification launch | Explicit readiness and shutdown barrier
+
+Human approved proceeding. Testing existing opt-in readiness/shutdown-barrier paths
+on a separately published native Linux artifact with a short all-three capture,
+bounded trace and zero pre-stop wait. Linked shared readiness/barrier tests into the
+Linux suite: 249/249 pass; Release publish succeeds. Boundary-order and durable
+readback pending; defaults unchanged, no deployment/commit or full-drain claim.
+<!-- GROUND_TRUTH: ../wintap/tests/Lintap.Tests/Lintap.Tests.csproj; ../wintap/wintap/core/infrastructure/EtlShutdownBarrier.cs; ../wintap/wintap/core/etl/WintapETL.cs -->
+
+## [2026-11-29] verification | Live short barrier ordering passes
+
+Opt-in readiness/barrier test passes 96 lifecycle/TCP-owner and 384 file owner/path
+presence checks with zero pre-stop wait. Full trace has zero refusals/errors;
+producer stop/retry flush precedes clock advance, which emits 146 TCP projection
+rows before all nine callback sets join at zero active callbacks and ETL drains.
+Stop-to-exit 5.67 s. Native publish matches retained DLL hash; Linux tests 249/249.
+Started original-load 20-minute all-three opt-in comparison, tracing off, resource
+sampling on. Defaults unchanged; no full-kernel accounting/deployment/commit claim.
+<!-- GROUND_TRUTH: ../wintap/wintap/core/etl/WintapETL.cs; ../wintap/wintap/core/infrastructure/EtlShutdownBarrier.cs; ../wintap/devtools/linux_mixed_candidate_run.py -->
+
+## [2026-11-29] verification | Twenty-minute opt-in barrier presence passes
+
+Original-load all-three opt-in readiness/barrier cell passes 7,392 lifecycle/TCP-owner
+and 29,568 file owner/path presence checks with zero pre-stop wait; shutdown 6.68 s.
+Strict tails fail (max approximately 12 s), file/TCP retry capacity refusals 27/8,
+and RSS continues rising. Recorded bounded resolver pressure, resource windows and
+explicit operation/kernel-accounting limits. Defaults unchanged; partial measured
+qualification only, no deployment/commit or zero-loss claim.
+<!-- GROUND_TRUTH: ../wintap/devtools/linux_mixed_process_readback.py; ../wintap/devtools/linux_mixed_candidate_run.py; ../wintap/wintap/core/etl/WintapETL.cs -->
+
+## [2026-11-29] analysis/test | Late burst tails and operation gaps
+
+Independent retained-capture analysis places worst 12-second tail, four missing
+Writes and five missing Deletes in late 128-pair batch 339. Write requested-byte
+deficit matches four payloads; Read includes extra/EOF requests, not transfer-byte
+conservation. Maintenance only 51 ms; CPU/lag correlate with burst recovery without
+isolating a cause. Started fresh-state two-minute unchanged-rate burst comparison,
+same artifact and opt-in barriers, no enlarged bounds or deployment.
+<!-- GROUND_TRUTH: ../wintap/devtools/linux_mixed_interval_readback.py; ../wintap/devtools/linux_mixed_candidate_run.py -->
+
+## [2026-11-29] design checkpoint | Fresh burst failure replicated with pressure evidence
+
+Second 672-pair fresh-state cell reproduces 36-second Start lag, large file/TCP
+ownership gaps and retry refusals/exhaustion. Lifecycle presence passes; serializer
+drain is not full completeness. VM busy averaged 28%, no reported steal/memory
+pressure, I/O pressure present; shared resolver stage approaches saturation again.
+Original burst support remains unqualified. Stop unchanged soaks; next bounded
+hypothesis is lifecycle/closed-lifetime read competition, not expanded queues.
+Updated verification/plan/audit; no commit, push or deployment.
+<!-- GROUND_TRUTH: ../wintap/devtools/linux_mixed_interval_readback.py; ../wintap/devtools/linux_mixed_candidate_run.py; ../wintap/wintap/core/infrastructure/ProcessResolver.cs -->
+
+## [2026-11-29] diagnostic launch | Resolver worker-overhead control
+
+Source review found existing documented resolver DuckDB worker-limit control.
+Launched one-worker two-minute original-burst comparison, same binary, readiness/
+barrier and sampling, before changing cache/lifecycle semantics. Result pending;
+profiling intervention only, no default promotion, deployment or commit. Updated
+index to expose replicated fresh-state failures rather than only earlier passes.
+<!-- GROUND_TRUTH: ../wintap/BUILD_AND_TEST.md; ../wintap/wintap/core/infrastructure/ProcessResolver.cs; ../wintap/devtools/linux_mixed_candidate_run.py -->
+
+## [2026-11-29] diagnostic result | One resolver worker improves but does not qualify
+
+656-pair control preserves lifecycle presence, reduces maxima to about 16.5 s and
+recovers successor batches, but TCP owners and payload activities remain absent.
+File/TCP refusals 530/283, TCP exhausted 89. All missing file activities localize
+to burst 19. Worker sensitivity is measured, not sufficient capacity or exclusive
+causality; one fewer normal batch limits equal-count comparison. Recorded source
+follow-ups for negative hash fallback/closed-lifetime reuse; defaults unchanged.
+Updated verification/index/audit; no deployment, commit or push.
+<!-- GROUND_TRUTH: ../wintap/devtools/linux_mixed_interval_readback.py; ../wintap/devtools/linux_mixed_process_readback.py; ../wintap/wintap/core/infrastructure/ProcessResolver.cs -->
+
+## [2026-11-29] failed qualification | Fresh burst recurrence
+
+Fresh-state 672-pair run preserves lifecycle presence but reaches 31-second Stop
+lag, large file/TCP owner/operation gaps and thousands of retry refusals. Resolver
+reported hold saturates the second interval despite snapshot reuse. Aged state is
+not a necessary trigger; no unconditional supported-load claim. Started one targeted
+repeat with VM-wide CPU/pressure/disk sampling, same artifact/workload/bounds.
+No deployment, commit, cleanup or new managed repair.
+<!-- GROUND_TRUTH: ../wintap/devtools/linux_mixed_interval_readback.py; ../wintap/devtools/linux_mixed_candidate_run.py -->
+
+## [2026-11-29] milestone report | Mixed-sensor engineering review package
+
+Created [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/milestone-engineering-report]]
+as draft/human-review-required: starting baseline, measured gains, replicated burst
+failures, qualification tiers, bounded/structural effort estimates and reviewer
+questions. Updated brief, handoff, plan, verification, options review and index.
+Targets and next iteration remain proposed, not implementation or release approval.
+Report uses aggregate evidence and repository-relative citations, with no actual
+hostnames, account names or IP addresses. No source changes, capture, deployment,
+commit or push in this documentation milestone.
+
+## [2026-11-29] milestone commit authorization | Cross-repository feature checkpoint
+
+Human authorized local milestone commits on the matching feature branch across
+repositories. Commit the mixed-sensor implementation/tools/tests and engineering
+review documentation only; exclude unrelated annotation/packaging work. Preserve
+the divergent prior Wintap feature history under an archive branch, and base the
+new matching feature branch on the tested parent-attribution baseline. No history
+reset, push, default promotion, deployment or acceptance is authorized by this commit.

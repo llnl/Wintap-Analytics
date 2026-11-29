@@ -24,6 +24,12 @@ tags: [feature-work, testing, test-organization, sensor-fixes, cross-repo]
 
 ## Status
 
+Linux mixed-sensor milestone review:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/milestone-engineering-report]]
+— measured lookup/readiness/drain improvements retained; original burst envelope
+not qualified. Reviewer-facing completion tiers and provisional effort estimates
+are recorded without authorizing further implementation or deployment.
+
 The test-development session has implemented and checked an iterative first cut.
 The sensor workstream has completed bounded Linux process units through `sfx-07`
 and connection-identity work through `sfx-09`; native Windows acceptance and later
