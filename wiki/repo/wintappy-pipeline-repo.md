@@ -17,6 +17,7 @@ grounded_by:
   - ../Wintap-PyUtil/tests/test_compacted_inputs.py
   - ../Wintap-PyUtil/tests/test_compacted_s3_migration.py
   - ../Wintap-PyUtil/wintap_dbt/models/silver/process.sql
+  - ../Wintap-PyUtil/wintap_dbt/models/silver/host.sql
   - ../Wintap-PyUtil/README.md
   - ../Wintap-PyUtil/pyproject.toml
   - ../Wintap-PyUtil/wintap_dbt/dbt_project.yml
@@ -25,8 +26,11 @@ grounded_by:
   - ../Wintap-PyUtil/wintap_dbt/models/bronze/stg_pidstat_metrics.sql
   - ../Wintap-PyUtil/wintap_dbt/models/gold/process_file_summary.sql
   - ../Wintap-PyUtil/wintap_dbt/models/gold/process_net_summary.sql
+  - ../Wintap-PyUtil/wintap_dbt/models/gold/process_registry_summary.sql
+  - ../Wintap-PyUtil/wintap_dbt/models/gold/process_image_load_summary.sql
   - ../Wintap-PyUtil/wintap_dbt/models/gold/process_summary.sql
   - ../Wintap-PyUtil/wintap_dbt/models/schema.yml
+  - ../Wintap-PyUtil/tests/test_process_gold_quality_sql.py
   - ../Wintap-PyUtil/wintap_dbt/macros/time.sql
   - ../Wintap-PyUtil/review-notes/Architecture.md
   - ../Wintap-PyUtil/review-notes/DataModel.md
@@ -35,7 +39,7 @@ grounded_by:
   - ../Wintap-Analytics/streamlit/projects/common/dqautil.py
   - ../Wintap-Analytics/streamlit/projects/DataQA/pages/raw_events.py
 policy: agent-editable
-last_validated: 2026-11-23
+last_validated: 2026-11-30
 repo_scope: Wintappy
 implementation_area: data-pipeline
 event_domain: cross-domain
@@ -113,14 +117,21 @@ DBT gold models are analyst-facing summaries: `process_registry_summary`, `proce
 
 ### Gold lifetime aggregation correction (2026-10-23 candidate)
 
-Current source groups file/network lifetime summaries only by `pid_hash`, not
-mutable process name or agent UUID. Latest observed name/agent is selected with
-`arg_max` and a lexical tie-break; this is summary display metadata, not a complete
-exec/image timeline. Host display uses `min`; conflicting metadata needs separate QA.
+Current source groups process lifetime summaries by `pid_hash`, not mutable process
+name or agent UUID. Latest observed name/agent is selected with `arg_max` and a
+lexical tie-break where used; this is summary display metadata, not a complete
+exec/image timeline. Host display uses `min`; conflicting metadata is exposed via
+distinct-value counts.
 File counters accept case-normalized spelling and include `Open_Events`.
-`process_summary` computes full elapsed seconds with `epoch(interval)`, and both
-process gold summary models now test lifetime-key uniqueness.
+`process_summary` computes full elapsed seconds with `epoch(interval)`. The host
+join and all four activity summaries feeding `process_summary` are constrained to one row per
+join key (`hostname` for host; `pid_hash` for registry, network, file, and image
+load). Metadata is selected with existing `any_value`/latest-value policies while
+distinct-value counts expose conflicting AgentId, hostname, PID, process name, OS
+family, and host attributes; image-load DLL collections and load/unload counts are
+combined across the lifetime rather than split by mutable process name.
 <!-- GROUND_TRUTH: ../Wintap-PyUtil/wintap_dbt/models/gold/process_file_summary.sql; ../Wintap-PyUtil/wintap_dbt/models/gold/process_net_summary.sql; ../Wintap-PyUtil/wintap_dbt/models/gold/process_summary.sql; ../Wintap-PyUtil/wintap_dbt/models/schema.yml -->
+<!-- GROUND_TRUTH: ../Wintap-PyUtil/wintap_dbt/models/gold/process_registry_summary.sql; ../Wintap-PyUtil/wintap_dbt/models/gold/process_image_load_summary.sql; ../Wintap-PyUtil/wintap_dbt/models/silver/host.sql; ../Wintap-PyUtil/tests/test_process_gold_quality_sql.py -->
 
 Regression fixtures and read-only real-sample projections validate these SQL changes;
 the original materialized database is unchanged. These corrections neither recover

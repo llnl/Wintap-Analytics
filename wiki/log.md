@@ -5,6 +5,17 @@ Query: `grep "^## \[" log.md | tail -10`
 
 ---
 
+## [2026-11-30] code/verification | Process-summary joins preserve lifetime grain
+
+Changed Wintappy's registry, network, file and image-load gold summaries to return
+one row per `pid_hash`; retained activity aggregates and complete DLL lists while
+adding distinct metadata-conflict counts. The host join is schema-tested one row per
+hostname, and `process_summary` exposes host/source quality counters. Focused
+process-summary, timestamp-precision and process-entity suites pass 154 tests on the
+final tree. The repository-wide run before the last host-conflict counter assertion
+reported 574 passed and 984 skipped. No operator dataset/build was run.
+<!-- GROUND_TRUTH: ../Wintap-PyUtil/wintap_dbt/models/silver/host.sql; ../Wintap-PyUtil/wintap_dbt/models/gold/process_registry_summary.sql; ../Wintap-PyUtil/wintap_dbt/models/gold/process_net_summary.sql; ../Wintap-PyUtil/wintap_dbt/models/gold/process_file_summary.sql; ../Wintap-PyUtil/wintap_dbt/models/gold/process_image_load_summary.sql; ../Wintap-PyUtil/wintap_dbt/models/gold/process_summary.sql; ../Wintap-PyUtil/wintap_dbt/models/schema.yml; ../Wintap-PyUtil/tests/test_process_gold_quality_sql.py -->
+
 ## [2026-11-28] verification | Option 1 process+network improvement
 
 Candidate completed 7,392 acknowledged pairs and passed all independent child
@@ -10945,3 +10956,11 @@ test links and removing auto-merged duplicate ExitSensor methods. Merge `8e3a2cb
 preserves both histories, and `git write-tree` matched `1f275f7^{tree}` exactly
 (`b5856b868627600238f154e6bd92f9ca609b8d74`). No source drift or new tests required;
 normal fast-forward publication to the existing feature branch is now possible.
+
+## [2026-11-30] release documentation | Full Wintap feature-branch PR summary
+
+Expanded the PR draft's concise summary to cover process timing/provenance, connection
+identity, S3 upload partition binding, test/tooling and SDK changes across the full
+feature history, alongside the attribution repairs and alpha freeze. Clarified that
+earlier changes landed via PR #76 and are distinct from the current incremental diff
+against develop. Grounded in branch history and the PR #76 squash commit; no source changes.
