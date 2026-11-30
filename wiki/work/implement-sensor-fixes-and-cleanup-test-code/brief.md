@@ -24,6 +24,20 @@ tags: [feature-work, testing, test-organization, sensor-fixes, cross-repo]
 
 ## Status
 
+**Current:** frozen for alpha on 2026-11-30; commit/push authorized. See
+[[wiki/ALPHA_KNOWN_ISSUES]] and
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/alpha-source-reconciliation]].
+Native frozen suite 271/271; installed Ubuntu arm64 acceptance complete, file-path/
+name and burst limitations retained. The earlier checkpoints below are historical.
+
+Latest follow-up results: closed-lifetime reuse rejected/withdrawn; structural
+diagnostics remain incomplete; fork RETURNING feasibility deferred before collector
+implementation because duplicate penalties offset insert savings. Native suite
+251/251 passes, but original burst qualification remains open. See
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification]] and
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/lifecycle-service-checkpoint-return]].
+Await designer next scope; no new implementation authorization implied.
+
 Linux mixed-sensor milestone review:
 [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/milestone-engineering-report]]
 — measured lookup/readiness/drain improvements retained; original burst envelope

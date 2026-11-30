@@ -10539,6 +10539,16 @@ Documented worker-configuration controls, registration cost, nested-lock timing 
 portable boot evidence; full original-load and target qualification remains open.
 This update records the execution plan; no source repair or capture performed.
 
+## [2026-11-29] execution start | Six-hour closed-lifetime opportunity measurement
+
+Window started 17:28:46 UTC, deadline 23:28:46 UTC; 45-minute decision at
+18:13:46 UTC. Clean matching feature branches confirmed. Instrumented native
+baseline build/test and fixed 35-batch original-pattern capture launched, worker
+configuration fixed at one with existing opt-in readiness/barrier. Added portable
+boot prerequisites and closed-read/registration-kind diagnostics; no lifetime reuse
+repair yet. Results pending; no commit, push, defaults or deployment authorization.
+<!-- GROUND_TRUTH: ../wintap/developer_docs/instructions/lmb-02-closed-lifetime-reuse.md; ../wintap/devtools/linux_mixed_sensor_soak.py; ../wintap/wintap/core/infrastructure/DuckDbOperationMetrics.cs -->
+
 ## [2026-11-29] todo | DuckDB 2.x upgrade and prepared-statement evaluation
 
 Added [[wiki/todo/duckdb-2-upgrade-evaluation]] as provisional P2 intake with current
@@ -10546,3 +10556,392 @@ provider/engine evidence, isolated version-only versus prepared-statement compar
 compatibility/storage questions, effort ranges and adopt/defer/reject criteria.
 No measured speedup claimed; deferred until after the bounded backlog repair.
 Updated TODO index. This intake does not authorize implementation or dependency changes.
+
+## [2026-11-29] bounded repair | Closed-lifetime reuse candidate under test
+
+Fixed baseline preserves 672 lifecycle/TCP owners but misses three Writes/Deletes
+in burst 19 and reports 20 file refusals. Reported closed SQL hits 1,940 versus
+34 snapshot hits justify the single reuse experiment, while registration SQL
+remains larger. Added stored-interval/full-metadata reuse with bounded existing cache
+and mutation/maintenance invalidation. Native regression gates exposed retention
+provenance and changed counter expectations before capture; failed runs retained.
+Candidate suite/publish/comparison pending. Six-hour deadline unchanged; no commit,
+push, default promotion or deployment.
+
+## [2026-11-29] comparison | First closed-lifetime candidate burst
+
+Native suite 254/254 and isolated publish pass. First 672-pair candidate preserves
+checked lifecycle/TCP owners and all payload activities, zero retry refusals/exhaustion.
+Receipt tails worsen modestly versus baseline; faster actual burst arrival and
+different background counts limit attribution. Added population SQL exceeds identity
+read savings. Full-log summary extraction corrects earlier partial timing totals.
+Frozen baseline/candidate repeats launched; no performance/retention pass, longer
+qualification, new repair, commit, push or deployment. Privacy/whitespace checks pass.
+
+## [2026-11-29] closeout | Bounded reuse rejected and withdrawn
+
+Candidate repeat loses six TCP owners, 15 Writes/14 Deletes in burst 19; file/TCP
+refusals 93/76, tails worsen. Baseline repeat has complete checked activity/ownership
+and zero refusals. Population SQL exceeds read savings; exact causal loss accounting
+remains incomplete. Preserved candidate source/diff/tests/artifact and four captures
+privately, withdrew reuse only, retained diagnostic tools. Post-withdrawal 249/249
+tests and publish pass, managed hash matches baseline; no collectors running.
+Closed early at 18:18:35 UTC within six-hour maximum. Updated verification, handoff,
+plan, audit and index. Structural design review recommended; no second repair,
+longer qualification, commit, push, defaults or deployment.
+
+## [2026-11-29] designer update | Next scope decision after reuse rejection
+
+Created [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/designer-update-closed-lifetime-reuse]]
+with four-cell results, withdrawn-candidate state, upstream-base inclusion check,
+measurement limits and structural-design versus targeted-attribution choices.
+Linked handoff/index. Requests designer decision and revised authorization; no new
+implementation, capture, commit, push or deployment. Uses aggregate evidence only.
+
+## [2026-11-29] checkpoint start | Lifecycle service design and targeted attribution
+
+Designer revised handoff authorizes 90-minute design/attribution phase, started
+19:00:28 UTC, deadline 20:30:28 UTC within original outer limit. Prepared Wintap
+instruction, bounded opt-in outermost resolver timing and burst-window arming.
+Native test/publish/first diagnostic burst gate running; implementation remains
+gated on design return/review. No defaults, retry enlargement, commit or deployment.
+
+## [2026-11-29] design return | Lifecycle cost budget and proposed fork write reduction
+
+Two diagnostic cells complete, both native suites 249/249, publish and managed stop
+pass. Second reproduces eight TCP owner/eight Write/four Delete gaps, refusals 46/83.
+Controlled fork/Stop hold 1.227 s; other lifecycle 2.063 s in armed interval. Neither
+priority-only sufficiency nor batching necessity proved. Created checkpoint return
+and equivalent fork check/insert reduction instruction draft, linked handoff/index;
+ordering/failure contracts and missing stage/overhead evidence explicit. Return
+prepared 19:10:49 UTC within 90-minute maximum. Two-cell limit reached; await review,
+no behavior implementation, commit, push, defaults or deployment.
+
+## [2026-11-29] feasibility start | Revised fork-only trial
+
+Human directed proceeding after designer correction. Started 19:27:47 UTC within
+original 23:28:46 UTC deadline, no extension. Prepared Wintap instruction and
+file-backed provider/result-completion/visibility/reopen test with separate proxy
+insert/duplicate timings. Corrected historical timing interpretation: post-lock
+disposal means scope durations, not physical occupancy. Full resolver equivalence
+and net-benefit gates precede collector candidate; no behavior change/capture yet.
+
+## [2026-11-29] feasibility return | Fork RETURNING trial stops before implementation
+
+File-backed completed-result visibility/reopen checks pass. Production-shaped insert
+cost improves, duplicate cost worsens about threefold; two reversed-order runs infer
+only 0.09–0.10 s net saving at observed fork mix. Stop at net-benefit gate; no collector
+candidate or new capture. Full native suite 251/251; feasibility source/logs retained.
+Updated handoff, instruction, verification, plan/index and Wintap audit. Public-path
+equivalence/observer/qualification gates remain unrun. Await designer next scope;
+no different repair, commit/push, defaults or deployment authorized.
+
+## [2026-11-29] results update | Consolidated follow-up disposition
+
+Updated milestone engineering report, lifecycle checkpoint return and feature brief
+with latest reuse rejection, scope-timing correction and deferred fork feasibility.
+Linked detailed verification; latest native suite 251/251 distinguished from burst
+qualification. Earlier proposals/estimates retained as history, not current approval.
+Await designer next scope; documentation only, no capture, source change or commit.
+
+## [2026-11-29] localization start | Operation-aware missing burst evidence
+
+Read latest designer direction; start 19:59:42 UTC, readiness gate 20:44:42, final
+21:59:42 within original outer limit. Prepared Wintap instruction, operation-aware
+private readback, captured boot validation and EventId retry-chain fixtures. Five
+Python fixtures/native 251-case suite pass; Unix arm-state gate/publish/control cell
+running. Bounded burst state avoids per-event filesystem checks; actual mutation
+completion/failure receipts added. Diagnostic-only, no resolver repair or deployment.
+
+## [2026-11-29] localization return | Failing control, non-reproducing traced cell
+
+Six Python fixtures/native 252-case suite pass; same-artifact two-cell cap reached.
+Control misses seven Writes/four Deletes/two TCP owners; traced cell passes checked
+presence with 162,387 complete accepted receipts, no trace errors/refusals/truncation.
+Failing-cell stages unknown; observer effects versus variability unresolved. Created
+operation-localization return with synthetic gaps/precise blocker, updated handoff,
+plan, verification/index and Wintap audit. No behavior repair or third capture;
+await review. Both stops clean; private evidence retained, no commit/deployment.
+
+## [2026-11-29] observer investigation start | Frozen reverse-order pair
+
+Read updated direction/human approximate-window clarification. Start 20:20:41 UTC,
+target roughly 22:20, useful extension only with reason. Prepared Wintap instruction,
+launched frozen reverse-order trace-on cell. Tighten parsed trace count/sequence
+consistency and sentinel/retry interpretation; reverse off control next, then
+conditional smaller observer only if needed. Four additional cells maximum;
+no collection behavior repair, commit or deployment.
+
+## [2026-11-29] observer checkpoint | Compact overflow and final control
+
+Frozen reverse on/off both pass checked presence; variability remains. Compact
+observer native 253/253/publish pass, on capture passes presence but diagnostic
+buffer fills: 32,768 records, 84,606 refusals, missing disarm marker. No loss inference
+from incomplete trace. Preserve bounded-overflow result; final matched off running,
+fourth/final additional cell. No buffer enlargement, extra capture or behavior repair.
+
+## [2026-11-29] observer return | Non-reproduction and compact coverage failure
+
+Four additional cells complete, all checked presence passes; final off stops cleanly
+in 5.53 s. Native 253/253/six Python fixtures pass, but compact trace overflows.
+Created ordered observer return, linked handoff/index, updated verification/plan/audit.
+Failed-event stage remains unknown; scope/metadata-volume reduction proposed for
+review, no behavior repair or extra capture. Evidence retained, no commit/deployment.
+
+## [2026-11-29] report update | Observer investigation consolidated
+
+Updated milestone engineering report with six-cell disposition, latest 253/253 native
+tests/six fixtures, compact overflow and unknown failed-event boundary. Linked ordered
+return; clarified presence versus qualification, observer cost versus causality,
+historical 251-case count/estimates and next bounded diagnostic review. Documentation
+only; no source work, capture, commit or deployment authorized.
+
+## [2026-11-29] offline readiness start | Selector demand and failure-path corrections
+
+Read compact review; start 22:27:56 UTC, 60–90-minute target, no live capture before
+review. Prepared Wintap instruction. Both complete traces exceed proposed identity
+budget; full selected demand about 51,000 records/20,000 identities. Metadata reserve,
+slot accounting and compact unwritten failure corrections in progress; selector/native
+failure/flush/freeze tests running. No runtime selector readiness or repair claim.
+
+## [2026-11-29] offline readiness return | Measured scope blocker and failure fixes
+
+Both retained complete traces need about 51,000 selected records/20,000 identities,
+exceeding proposed limits. Reserved metadata/failure accounting/frozen export corrected;
+native 257/257/two selector fixtures pass, measured slot 768 bytes. Created offline
+return with replay/conditions and next proposal, linked handoff/index, updated plan/
+verification and Wintap audit. No runtime readiness, new live capture or repair;
+await scoped design review. Privacy-safe aggregate evidence only, no commit/deployment.
+
+## [2026-11-29] designer review | Durable lifecycle service checkpoint
+
+Reviewed implementor update, four-cell verification, audit and resolver diagnostics.
+Accept rejection of the tested closed-lifetime reuse implementation; increased
+population SQL and repeat coverage/tail regressions justify withdrawal, not a claim
+that every reuse design fails. Defined
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/next-phase-lifecycle-service-design]]:
+90-minute design/targeted-attribution cap within original six-hour deadline, at most
+two short diagnostic cells, outermost contention and registration service budget,
+priority-service versus ordered-write alternatives, failure/fairness/shutdown contract.
+Durable persistence must precede identity publication. Updated handoff/checklist/index;
+architecture implementation requires the next reviewed instruction. No code/capture
+or commit performed by this review.
+
+## [2026-11-29] review | Lifecycle checkpoint and fork feasibility gates
+
+Reviewed two-cell return, instruction draft, audit and live diagnostic/resolver code.
+Recorded [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/lifecycle-checkpoint-review]]:
+second cell still fails operation/TCP coverage; observer timestamps hold end after
+lock release, and configured arming checks add hot-path overhead. Recommend fork-only
+feasibility with inserted/duplicate cost and result-completion/commit checks before
+matched comparisons. Updated handoff/index. No new execution budget, source edit,
+capture, commit or push; private artifacts/tests not independently rerun.
+
+## [2026-11-29] direction | Operation-aware localization after fork feasibility
+
+Reviewed `lmb-04` audit, feasibility tests and readback/trace source. Accept fork
+prototype stop: duplicate penalty leaves small mix-sensitive estimated savings.
+Found trace readback omits missing activities on present paths, excludes unresolved
+owner hashes and still uses live boot data. Created
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/post-fork-loss-localization-direction]]
+and updated handoff/checklist/index: 120-minute diagnostic tranche within original
+deadline, fixture gate at 45 minutes, at most two trace-off/on cells, operation-fate
+return before selecting a repair. No source edits, tests/captures, commit or push
+performed by this review; native results remain implementor-reported.
+
+## [2026-11-29] review and budget clarification | Observer-sensitive localization
+
+Human clarified the six-hour deadline is approximate; useful extensions are allowed.
+Reviewed `lmb-05` return/audit and trace/readback/fixture source. Accepted tooling
+progress; failing control has no per-event trace and traced success does not qualify
+the burst. Shared trace gate remains on disarmed calls; large receipt volume makes
+observer effects plausible, not proven. Added
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/observer-effect-review-and-direction]]:
+frozen reverse-order pair, lower-cost bounded observation if needed, trace-file
+consistency checks and evidence-based stopping. Updated active handoff/checklist/index
+and superseded exact-cutoff scope. No source edits, captures, tests or commit performed.
+
+## [2026-11-29] review | Compact observer fails coverage readiness
+
+Reviewed observer return, `lmb-06` audit, live trace source and compact tests. Four
+new cells pass presence including untraced controls; exclusive observer causality
+remains unproved. Compact refuses roughly 72% of attempted admissions and loses
+disarm metadata. Recorded
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/compact-observer-review]]:
+offline selection replay against complete traces, measured bounds/headroom, reserved
+metadata and compact failure/freeze tests before new captures. Updated handoff/plan/
+index. Approximate budget retained; no source edits, test reruns, capture or commit
+performed by review. Collector repair and original qualification remain open.
+
+## [2026-11-29] review | Offline readiness and identity-independent gap audit
+
+Accepted `lmb-07` scope blocker and metadata/failure-path corrections. Reviewed
+selector semantics, memory/flush limits and tests; no runtime readiness claim.
+Created [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/offline-readiness-review]]:
+defer observer expansion and classify original failed output by path/activity or
+network tuple/time independently of expected owner hash. This distinguishes absent
+output from unresolved/misattributed delivery using retained evidence. Updated
+handoff/checklist/index; no source edits, test/capture reruns, commit or push.
+
+## [2026-11-29] verification | Failed-output identity-independent audit return
+
+Original seven Write/four Delete gaps exist as same-PID/lifetime-compatible raw
+unknown-owner rows. Two TCP gaps have unknown-owner endpoint candidates with ambiguous
+unique connection correspondence; receiveTime projection is not kernel event time.
+Verified retained artifact/boot/workload prerequisites and eventual child/parent state;
+earlier baseline corroborates six file gaps. Native Python 10/10 fixtures pass.
+Created per-gap return, updated report/handoff/verification/checklist/index, clarified
+historical exact-oracle absence and canonical network timing. Wintap instruction/audit
+and readback/fixtures only; no runtime change, capture, repair, commit or deployment.
+
+## [2026-11-29] designer review | Unknown-owner fallback timing
+
+Reviewed completed implementor session, identity audit and live queue/fallback/TCP
+source. Accept eleven file gaps as unknown-owner output; TCP correspondence remains
+ambiguous. Created [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/unknown-owner-timing-review]]
+and updated handoff/checklist/index: deterministic first-admission and in-flight
+re-admission scenarios, actual fallback identities and retry time-contract evidence.
+Capacity can cause early fallback; source interleaving is not yet captured causality.
+Next instruction/test tranche only, no behavior repair/live capture/commit/push.
+
+## [2026-11-29] verification | Deterministic retry/fallback contract return
+
+Prepared Wintap lmb-09 instruction; actual queue/resolver/fallback tests reproduce
+initial overflow and competing-arrival re-admission displacement at attempt 1, no
+exhaustion. Focused 9/9/native 266/266; failed fixture assumptions retained privately.
+Shared fallback extraction preserves policy/lazy sentinel; live-start fallback for
+predating events flagged separately from captured unknown-owner rows. Created state
+table/one admission-lease proposal, updated report/handoff/verification/checklist/index
+and audit. Captured cause remains unproven; no behavior repair/observer/capture/commit.
+
+## [2026-11-29] direction | Alpha candidate wrap-up
+
+Human agreed to candidate wrap-up before their real-system alpha release. Assigned
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/alpha-candidate-wrap-up-direction]]:
+narrow live-fallback event-time correction, exact candidate identification, disposable
+package acceptance, release notes and existing-diagnostics alpha observation plan.
+Updated handoff/checklist/index. Admission-lease repair deferred; original burst
+qualification remains open. No automatic commit/push or real-system deployment.
+
+## [2026-11-29] implementation/verification | Alpha candidate return with open smoke gate
+
+Prepared lmb-10 instruction/audit, implemented narrow live-start UTC FILETIME guard,
+working/frozen native 271/271 and Python 10/10. Frozen source/package manifests and
+self-contained Ubuntu arm64 `.deb` hashed; observers/upload adapters off. Payload
+readback contains process/file/TCP rows, one clean 4.02-second stop and preserved prior
+files/agent state, but controlled oracle fails 0/32. Further restart tool-timeout
+interrupted; candidate-only SIGTERM and final clean shutdown/zero processes confirmed.
+No designated disposable full-OS install target: package-manager/systemd and successful
+controlled smoke gates remain open. Recorded unexpected LXD snap inventory side effect;
+no initialization/use or further dependency work. Created alpha return with exact
+artifacts/release/restoration/observation guidance; updated canonical attribution,
+verification/checklist/handoff/index and human-review-required engineering report
+(review needed). No commit/push/real alpha deployment or original-burst qualification.
+
+## [2026-11-29] verification | CALDERA graph and missing Write diagnosis
+
+Human requested additional CALDERA testing and explicitly authorized disposable VM
+package/data replacement. Two bounded five-step cells pass execution checks; existing
+CALDERA 6/6 and quality 22/22 controls pass. Independent trace/SmokeTests show 18/18
+lifecycles and TGID parent identity edges in both cells. Installed expected payload
+Write absent under any owner; exact-size 43-byte shell Write at pipe target supports
+moderate-confidence FD redirection/callback path race. No actual dup-order trace proof;
+rename/mkdir absent hooks and entry-byte aggregation distinguished from missing output.
+Ubuntu arm64 apt/systemd stop/restart acceptance completed, prior finalized output and
+agent state preserved across restart; final services/agents stopped. Authorized old
+default-data cleanup interrupted at shared mounts; switched to fresh VM-local roots,
+no full preservation/deletion claim. Created coverage return/audit, updated handoff,
+verification/checklist/index/report and CALDERA workflow. No repair/commit/push/real
+deployment; original qualification open and wrong-path Write needs scoped follow-up.
+
+## [2026-11-30] verification/design | General FD lifetime defect and impact direction
+
+Approved annotated file/syscall repeat tests complete: CALDERA successful 43-byte file
+Write followed by dup restore appears at same-shell restored pipe in telemetry.
+Lower-load control 0/6 immediate versus 6/6 two-second-held correct Writes, all syscall
+Writes/lifecycles present and no attribution-capacity refusals. Initial 18-case trace
+load confounded by delayed callbacks/refusals; retained explicitly, not causal oracle.
+Packet capture two/two IPv4 TCP conversations represented (15 rows/31 emitted events,
+93 TCP packets plus six ARP), not byte/packet completeness; Sandcat close unresolved.
+Services/agent stopped, environment restored, quality 22/22. Created repeat evidence,
+P1 general FD-lifetime intake and human-review-required design direction with conditional
+0/6→6/6 target and rough 5–10 engineering-day SWAG; no global coverage percentage.
+Updated canonical FileOps caveat/index/checkpoint/verification/handoff and Wintap audit.
+Human noted installed CALDERA source available: verified live checkout/Go source paths
+and server revision, plugin/build revision still separate. No repair/schema change,
+new implementation authorization, commit or push. REVIEW NEEDED: proposed object/path/
+unresolved representation and impact estimates before implementation.
+
+## [2026-11-30] verification | Ten-operation continuous consistency baseline started
+
+Human requested ten repeated file/network/child operations spaced 2–3 minutes and
+authorized tactical Lintap fixes/retests. Fresh finalized HOST gate and exact frozen
+binary confirmed; continuous collector/agent/process trace/interhost pcap started.
+Finite scheduled 150-second post-completion intervals plus safety stop. Created
+consistency work record/instruction, updated index and authorization note; results
+pending, no source repair or broad schema change performed.
+
+## [2026-11-30] verification | Ten-operation continuous baseline completed
+
+10/10 operations / 30/30 CALDERA steps over 26m30.49s, measured gaps 155.49–158.53s.
+110/110 command lifecycles/parent identities and 11/11 observed IPv4 TCP tuples;
+0/10 payload Writes, five wrong pipe Writes, round 10 curl metadata names `dash`
+despite correct PID/hash/Exec Starts. Agent Disconnect present with shutdown tail.
+FD samples fixed at 387, RSS non-monotonic; aggregate File capacity refusals 1,556
+and logged no-path Writes 102, not individual-step causes. Complete serializer/ETL
+drain, stop 4.26s, services/agent stopped, environment byte-restored, quality 22/22.
+Updated consistency results, verification/handoff/index and FD intake authorization;
+baseline/private evidence preserved. No safe narrow repair selected, no source patch
+or patched retest; general FD lifetime and deterministic exec metadata interleavings
+remain next. No commit/push or broad schema change.
+
+## [2026-11-30] review | Ten-operation consistency baseline
+
+Reviewed baseline/prior redirection evidence, instruction/audit and live file/owner/
+network source. Accepted bounded process identity/TCP consistency and clean shutdown;
+prioritized 0/10 correct-path Writes and separate stale-name interleavings. Recorded
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/ten-operation-consistency-review]]
+with limits on aggregate refusals/resource sampling and campaign reproducibility gap.
+Updated index/handoff, including superseded pending-install status. Private analysis
+not rerun; no code edits, tests, new captures, worker dispatch, commit or push.
+
+## [2026-11-30] release preparation | Alpha freeze and PR draft
+
+Human froze the current alpha and requested PR preparation with a top-level known-
+issues document. Created [[wiki/ALPHA_KNOWN_ISSUES]] and
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/alpha-release-pr-draft]].
+Inspected local Wintap branch/diff inventory and recorded dirty-source reconciliation
+needed before publication. Updated handoff/checklist/index to supersede further repair
+recommendations for this candidate. No collector/package changes, new captures,
+commit, push, remote PR creation or deployment performed.
+
+## [2026-11-30] verification | Frozen alpha source/artifact reconciliation
+
+Independently verified current Wintap 742/742 and packaging 99/99 files against the
+hash-verified frozen manifest, including executable bits and exact tracked patch hash.
+Archive 841/841 and retained package payload 424/424 match; artifact hashes and retained
+271/271 native, 10/10 Python log summaries checked. Created
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/alpha-source-reconciliation]]
+with eleven modified/eleven untracked candidate paths and 24 ignored instruction/audit
+documents for explicit future inclusion; unrelated packaging helper excluded. Updated
+PR checklist/handoff/plan/index. No runtime drift, source edit, index/staging change,
+test/capture rerun, commit or push. Full PR/documentation diff review remains separate.
+
+## [2026-11-30] release preparation | Commit and push authorized
+
+Human authorized committing and pushing the reconciled alpha and companion wiki.
+Refreshed remotes: Wintap's historical remote feature branch diverges from the current
+develop-based source. Human required reconciliation on the existing feature branch;
+the temporary local release branch was removed before any push. Analytics also uses
+its existing feature branch. Explicitly
+include the 22 candidate changes and 24 ignored instruction/audit records; leave the
+unrelated packaging helper untouched. Known-issues and privacy review retains only
+sanitized new wiki evidence; historical checkpoints remain labeled as historical.
+Flagged shared attribution-contract clarification for review (native Windows open).
+
+Wintap candidate committed as `1f275f7` (46 files). Remote feature content was already
+included through squash merge #76; merging its history required retaining shared Linux
+test links and removing auto-merged duplicate ExitSensor methods. Merge `8e3a2cb`
+preserves both histories, and `git write-tree` matched `1f275f7^{tree}` exactly
+(`b5856b868627600238f154e6bd92f9ca609b8d74`). No source drift or new tests required;
+normal fast-forward publication to the existing feature branch is now possible.

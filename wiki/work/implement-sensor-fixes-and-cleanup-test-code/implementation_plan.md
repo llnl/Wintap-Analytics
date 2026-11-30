@@ -24,6 +24,239 @@ tags: [feature-work, testing, sensor-fixes, iterative-development]
 
 ## Current status and ownership
 
+### Current disposition — alpha frozen; PR preparation
+
+Human freeze on 2026-11-30 supersedes unfinished implementation proposals below for
+this alpha. See [[wiki/ALPHA_KNOWN_ISSUES]] and
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/alpha-release-pr-draft]].
+
+- [x] Create concise release-facing known issues and local PR narrative.
+- [x] Reconcile selected dirty/untracked source with tested frozen manifest and
+  identify ignored process records: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/alpha-source-reconciliation]].
+- [ ] Complete implementation plus companion documentation full-diff review.
+- [ ] Finalize commits and publish PR when authorized; retain exact tested artifact
+  provenance and open qualification findings.
+
+Deferred repairs remain follow-up work, not incomplete freeze tasks.
+
+### Alpha candidate wrap-up — candidate returned; installed test found file-path gap
+
+Contract: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/alpha-candidate-wrap-up-direction]].
+
+- [x] Review/implement narrow live-fallback event-time guard and focused/native checks,
+  or return a concrete blocker and release limitation.
+- [x] Inventory candidate diff and identify exact source/package artifacts; verify
+  experimental observers are disabled in shipped configuration.
+- [x] Complete disposable-target install/collect/stop/restart/readback acceptance,
+  recording exact coverage and any missing prerequisites.
+
+Subsequent explicitly disposable Ubuntu arm64 installed CALDERA test closes basic
+installation/service verification but finds expected Write missing/wrong pipe target;
+telemetry completeness remains open. See
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/caldera-graph-coverage-return]].
+- [x] Return release notes, restoration procedure and existing-diagnostics alpha plan;
+  reconcile status documents. Real-system release remains the human's next step.
+
+See [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/alpha-candidate-return]]:
+native 271/271, frozen self-contained Ubuntu arm64 `.deb`; extracted-payload smoke
+does not close package-manager/systemd installation gate. No designated disposable
+full-OS install target identified. No Windows/RPM/amd64 runtime acceptance.
+Extracted-payload runtime/readback is partial: readable three-stream output, clean
+stop/preservation evidence, **0/32 controlled child oracle failure**; further restart
+tool-timeout interrupted and then cleanly stopped. Acceptance checkbox stays open.
+
+### Completed assignment — unknown-owner retry/fallback timing
+
+Read [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/unknown-owner-timing-review]].
+
+- [x] Prepare instruction; reproduce first-admission overflow and competing-arrival
+  re-admission failure with fake clock/barriers and actual fallback-path checks.
+- [x] Distinguish successful owner resolution, real-hash fallback and unknown sentinel;
+  document attempt/due-time versus wall-clock semantics and bounded in-flight state.
+- [x] Run focused/native checks appropriate to changes; return state table and smallest
+  repair proposal, explicitly separating source/test mechanisms from captured causality.
+
+No behavior repair or live capture selected in this diagnostic tranche.
+
+Completed focused 9/9/native 266/266; initial and re-admission refusals reproduced,
+actual live fallback predating birth flagged separately. One admission-lease proposal
+returned, not implemented:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/unknown-owner-timing-contract-return]].
+
+### Completed assignment — failed-output identity-independent audit
+
+Read [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/offline-readiness-review]].
+
+- [x] Search original failed file output by workload path/activity without expected
+  PID/hash filtering; classify observed owner and time compatibility.
+- [x] Search missing TCP evidence by available tuple/direction/time independently
+  of owner, preserving ambiguous matches.
+- [x] Cross-reference eventual process state without claiming lookup-time visibility;
+  return synthetic per-gap classification and smallest next evidence question.
+
+Observer integration/capture remains deferred. Approximate budget permits useful
+completion of this offline audit.
+
+Completed: eleven unknown-owner file rows, two ambiguous TCP groups with unknown
+output; earlier six-gap corroboration, native Python 10/10. Return:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/failed-output-identity-audit-return]].
+No collection repair selected; focused timing-contract review next.
+
+### Offline readiness — active
+
+Start 22:27:56 UTC, target 60–90 minutes, no live captures before review.
+
+- [x] Wintap instruction; replay both healthy traces with online-valid first-transition selector.
+- [x] Quantify bounded-budget failures/full selected demand, string content and metadata headroom.
+- [x] Native metadata/failure/slow flush/concurrent freeze tests: 257/257, slot 768 bytes.
+- [x] Scope blocker/full demand and conditions returned, next pair proposed for review only.
+  Runtime selector/readiness not achieved; no additional captures or budget increase.
+
+Current selector exceeds identity/record budgets; no collection repair selected.
+
+### Current review — offline compact-observer readiness
+
+Contract: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/compact-observer-review]].
+Previous four-cell sequence completed without a reliably traced failure. Compact
+capacity failed; live repetition waits for the next readiness return.
+
+- [ ] Replay both complete traces through an online-valid reduced selector and
+  report record/byte/identity totals, headroom and excluded evidence.
+- [ ] Reserve control metadata; specify real memory accounting and compact failure/
+  flush/freeze ownership. Add focused synthetic-failure and concurrency tests.
+- [ ] Return measured coverage/capacity and proposed capture pair for review, or a
+  concrete blocker/reproduction hypothesis. No new behavior repair selected.
+
+### Ordered observer sensitivity — active
+
+Start 20:20:41 UTC, approximately two-hour target; useful extension per latest direction.
+
+- [x] Wintap instruction; freeze existing artifact/workload and launch reverse trace-on.
+- [x] Parsed count/sequence consistency and unresolved sentinel fixtures/readback;
+  six native Python fixtures pass, reverse trace export reconciles fully.
+- [x] Reverse trace-off control; both new cells pass presence, no traced failure.
+- [x] Compact native 253/253/publish/final pair: presence passes, trace overflows.
+- [x] Ordered unknown-stage return, clean stops/evidence retained; four-cell cap reached.
+
+Maximum four new cells. Earlier exact deadlines retained as history, superseded.
+
+### Active direction — observer sensitivity and lower-cost evidence
+
+Read [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/observer-effect-review-and-direction]].
+Human clarified the original deadline is approximate; beneficial bounded extensions
+are allowed. Earlier exact cutoff language is historical, not the active constraint.
+
+- [ ] Reconcile trace receipt count/sequence with summary and preserve identity-state
+  distinctions before causal readback claims.
+- [ ] Run frozen trace-on/off reversed pair; stop repeated testing on a usable traced
+  failure and analyze the missing operations.
+- [ ] If needed, implement/test bounded lower-volume observation and one matched
+  pair; retain known scope/overhead limits (four additional cells total).
+- [ ] Return concrete stage evidence/repair proposal or non-reproduction, including
+  actual elapsed time and justification for any beneficial extension.
+
+### Operation-aware localization — active
+
+19:59:42 UTC start; 20:44:42 readiness gate; 21:59:42 maximum return, no outer reset.
+
+- [x] Wintap instruction before edits; preserve behavior and previous evidence.
+- [x] Five native Python fixtures cover activity gaps, unresolved EventId chains,
+  conflicts/reuse, captured boot and incomplete trace status.
+- [x] Native Unix arm-state gate (252/252 suite), isolated publish and two off/on cells.
+- [x] Synthetic gap table: failing control untraced, traced run complete/non-reproducing;
+  last missing-event stage unknown, observer/variability ambiguity explicit.
+- [x] Precise blocker returned: no failing-event trace; no behavior repair justified.
+  Both collectors stopped cleanly; sanitized return and private evidence retained.
+
+No behavior-changing repair is part of this tranche.
+
+### Active assignment — operation-aware loss localization
+
+Contract: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/post-fork-loss-localization-direction]].
+Maximum 120 minutes, original outer deadline unchanged; diagnostic/readback work.
+
+- [ ] Prepare Wintap instruction and record actual start/deadline.
+- [ ] Correct activity/identity-chain/boot readback; pass focused fixtures by the
+  45-minute readiness decision, or return the blocker.
+- [ ] Validate bounded burst tracing and diagnostic changes; at most two fixed
+  cells, trace-disabled versus trace-enabled with matched artifact/configuration.
+- [ ] Return operation-level stage evidence, trace limitations and one concrete
+  repair proposal or non-reproduction/unknown disposition; safe stop within budget.
+
+### Revised fork feasibility disposition
+
+- [x] File-backed pinned-provider RETURNING completion/visibility/reopen checks.
+- [x] Separate inserted/duplicate production-shaped costs, reversed order and repeat;
+  full native suite 251/251, zero skips/failures.
+- [x] Net-benefit decision: stop before collector candidate; small mix-sensitive
+  estimated saving (about 0.09–0.10 s per inferred 534-call mix).
+- [ ] Public-path equivalence, observer correction and matched candidate captures —
+  deferred by feasibility stop, not passing or implementation authorization.
+
+Feasibility stop accepted. Next scope is the operation-aware diagnostic assignment
+above; no collector behavior repair selected.
+
+### Designer-approved structural checkpoint — active
+
+Started 19:00:28 UTC, deadline 20:30:28 UTC (original outer deadline unchanged).
+Scope follows [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/next-phase-lifecycle-service-design]].
+
+- [x] Reconcile caller/commit/visibility map and two bounded diagnostic bursts;
+  missing callback/event-fate attribution remains explicit.
+- [x] Report lifecycle demand versus scheduling/write-capacity limits; priority-only
+  sufficiency not proved, batching necessity not established.
+- [x] Return state diagram, ordering/failure/fairness contract and fork-write-reduction
+  instruction draft for review; numeric service policy still blocked on evidence.
+- [ ] Tests/diagnostic readback, safe stop and sanitized return within 90 minutes.
+
+No behavior-changing implementation or third diagnostic burst authorized.
+
+### Next phase selected — durable lifecycle service design, 2026-11-29
+
+Contract: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/next-phase-lifecycle-service-design]].
+This supersedes historical next-cache-iteration proposals below. Accept `lmb-02`
+withdrawal; preserve durable commit before identity publication. Maximum 90 minutes,
+within original 23:28:46 UTC deadline; design/targeted attribution only.
+
+- [ ] Reconcile restored baseline and four-cell evidence; distinguish repeatable
+  burst limits from short-run variability.
+- [ ] Measure outermost contention, lifecycle service budget and missing-event stages
+  with retained evidence plus at most two fixed-batch diagnostic cells if needed.
+- [ ] Compare bounded lifecycle-priority service with ordered batching/redundant-write
+  reduction; define ordering, fairness, overload, failure, restart and shutdown contracts.
+- [ ] Return smallest implementation instruction, tests, rollback and estimate for
+  review; no pre-commit visibility or automatic architecture implementation.
+
+### Immediate designer-reviewed execution window — 2026-11-29
+
+The handoff's six-hour section supersedes the multi-day next-iteration allowance
+below for immediate work. Started 17:28:46 UTC; deadline 23:28:46 UTC; first
+decision 18:13:46 UTC. One measured bounded synchronous repair only.
+
+- [x] Fixed-count instrumented baseline and 45-minute opportunity decision:
+  1,940 reported closed SQL hits versus 34 snapshot hits; proceed, with registration
+  SQL still larger than identity SQL and baseline operation/refusal failures retained.
+- [x] One closed-lifetime reuse candidate implemented; retention decision remains
+  pending matched repeats (first cell improves coverage/refusals but not tails).
+- [x] Focused PID-reuse, pending-exit, metadata, failed-persistence and eviction
+  tests; final native suite 254/254, zero skips/failures; isolated publish succeeds.
+- [x] Repeated matched burst comparisons: candidate rejected; repeat loses six TCP
+  owners, 15 Writes/14 Deletes and reports 93/76 file/TCP refusals, tails worse.
+- [ ] Two 20-minute captures — blocked by burst failure; intentionally not launched.
+- [x] Safe shutdown, sanitized evidence/gate table and reject/withdraw handoff before
+  deadline; post-withdrawal 249/249 suite and publish restore baseline managed hash.
+
+No new commit/push, target deployment, cache/retry enlargement or asynchronous
+persistence authorization. Broad feature qualification remains outstanding.
+
+Closed-lifetime reuse candidate withdrawn after preserving private diff/source and
+capture evidence. Retain diagnostic tooling only; post-withdrawal tests/publish
+pending. Next decision is structural design review, not a second repair iteration.
+
+Window closed early at 18:18:35 UTC after decisive rejection. No collector remains
+running; no further capture/repair scheduled. Historical pending notes above are
+superseded by this closeout and verification's completed results.
+
 ### Milestone review checkpoint — 2026-11-29
 
 [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/milestone-engineering-report]]

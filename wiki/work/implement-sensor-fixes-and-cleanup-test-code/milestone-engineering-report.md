@@ -11,6 +11,7 @@ grounded_by:
   - ../wintap/wintap/core/infrastructure/ProcessLookupSnapshotCache.cs
   - ../wintap/wintap/core/infrastructure/EtlShutdownBarrier.cs
   - ../wintap/devtools/linux_mixed_interval_readback.py
+  - wiki/work/implement-sensor-fixes-and-cleanup-test-code/observer-sensitivity-return.md
 policy: human-review-required
 last_validated: 2026-11-29
 repo_scope: cross-repo
@@ -28,11 +29,145 @@ tags: [milestone, engineering-report, backlog, attribution, qualification, featu
 
 **Disposition:** measured improvement retained; original burst envelope **not qualified**.
 
-**Review requested:** completion criteria, next bounded repair, structural escalation and effort estimate.
+**Review requested:** alpha candidate and remaining installation/qualification gates.
+The human-authorized narrow live-fallback guard is implemented; queue repair and broad
+observation are deferred, not the next automatic investigation.
 
 <!-- REVIEW NEEDED: reviewers should confirm the proposed qualification tiers, next-iteration checkpoint and estimates. This report is not implementation, release or deployment authorization. -->
 
 ## Executive assessment
+
+### Additional CALDERA test — latest disposition
+
+<!-- REVIEW NEEDED: installed alpha has expected Write missing at path; review moderate-confidence FD redirection explanation before release. -->
+Explicitly disposable Ubuntu arm64 apt/systemd install/restart test now complete;
+two cells pass 5/5 CALDERA steps, 18/18 process lifecycles and parent identity edges.
+Installed payload Write absent under any owner, exact-size shell Write appears at
+pipe target. Moderate-confidence callback FD redirection/path race, no syscall-level
+proof; no repair or completeness promotion. Prior pending-install statements are
+historical. [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/caldera-graph-coverage-return]].
+
+### Alpha candidate wrap-up
+
+<!-- REVIEW NEEDED: review exact dirty-source/package artifacts, partial acceptance and human release prerequisites. -->
+Native **271/271**, frozen Ubuntu arm64 self-contained Release `.deb`, experimental
+observers/upload adapters off. Live-start hash fallback now rejects references before
+that live birth (collector UTC FILETIME), preserving historical precedence and valid
+fallback. This correctness finding is independent of the captured sentinels. Full
+disposable package-manager/systemd installation gate remains pending; extracted payload
+has readable three-stream output and preserved prior output/agent state, but controlled
+oracle failed 0/32 and a further restart was tool-timeout interrupted. Partial smoke
+is not a passed acceptance gate. Release/restoration guidance and bounded existing-diagnostics
+plan: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/alpha-candidate-return]].
+No commit, push, real alpha deployment or original-burst promotion. The following
+contract/audit subsections preserve historical pre-wrap-up checkpoints.
+
+### Deterministic contract update
+
+Native **266/266** passes. Actual queue/resolver/fallback tests reproduce initial
+overflow at attempt 0 and dequeued retry displacement at attempt 1 by a competing
+arrival, without exhaustion. Collection policy remains unchanged; a small fallback
+helper extraction avoids mocking its identity assignments. Real hash/Unknown name
+can arise after intervening registration or live-start fallback, including a distinct
+predating-live-birth correctness concern. None identifies the captured sentinel rows'
+exact admission path. Proposal: retain bounded admission ownership through in-flight
+callbacks; not implemented and not a cure for first-arrival overflow. No capture or
+promotion. Full state table:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/unknown-owner-timing-contract-return]].
+
+### Latest identity-independent audit
+
+**The original seven Write/four Delete gaps are delivered unknown-owner output,
+not absent file output.** Each has one same-PID, lifetime-compatible exact path/
+activity row. Two TCP gaps have unknown-owner endpoint candidates; unique connection
+correspondence remains ambiguous because ephemeral-port evidence is missing and raw
+TCP first/last timestamps project receiveTime, not kernel event time. Expected child
+lifecycle and final closed process/parent state exist; earlier lookup-time visibility
+is unproven. An earlier baseline corroborates six unknown-owner file gaps.
+
+Native Python **10/10 fixtures pass**, including two new audit fixtures; C# 257/257
+is the prior checkpoint, not a new rerun. Original exact-identity checks still fail
+and qualification remains open. Next review is focused refusal/fallback/registration
+timing, not broad observer expansion. No repair, live capture or promotion selected.
+Per-gap results and prerequisites:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/failed-output-identity-audit-return]].
+Earlier observer/localization results below retain their original exact-oracle scope.
+
+### Latest report update — operation localization and observer sensitivity
+
+**Original burst qualification remains open.** Operation-aware readback and captured
+boot validation are improved, but no missing controlled event was reliably traced.
+The reviewed observer investigation is complete; its four-additional-cell cap is
+reached. No collector remains running and no collection repair is selected.
+
+| Diagnostic group | Checked file activity / TCP owner result | Evidence disposition |
+|---|---|---|
+| Original trace-off control | Seven Writes/four Deletes missing; TCP 670/672; file/TCP refusals 40/22 | Failing cell has no managed trace; last missing-event stage unknown |
+| Original trace-on | Activities complete; TCP 672/672; zero refusals | Complete accepted trace, no failure to localize |
+| Frozen reverse trace-on/off pair | Both activity checks complete; TCP 672/672; zero refusals | Variability remains; observer causality not established |
+| Compact trace-on/off pair | Both activity checks complete; TCP 672/672; zero refusals | Compact trace overflows; cannot establish absence-based fate |
+
+All six cells use fixed 35 batches/672 pairs and the original rate controls, one
+worker, normal ETL, readiness/barrier and zero post-workload wait. Actual burst
+rates range **189.96–199.58 pairs/s**, so arguments alone do not establish identical
+offered load. Five cells pass presence; this does not erase the failing control or
+establish exactly-once, lineage, successful-byte or endpoint/time conservation.
+Start/Stop receipt p99 remain above two seconds; these are not direct successful
+registration measurements. All stops are clean, **4.57–7.09 s**, with zero exits.
+
+Latest native suite **253/253**, zero failures/skips, plus **six native Python
+fixtures**; isolated publish succeeds. Readback now checks individual activities,
+unknown-hash managed EventId chains, captured boot prerequisites, identity conflicts
+and actual parsed record/sequence consistency. Actual mutation markers distinguish
+statement completion from bare `register-return`, not crash durability. Aggregation/
+projection objects are not automatically linked by the managed-message EventId.
+
+The frozen reverse trace exported **167,927 complete accepted records** and about
+**97.94 MB** before summary. Shared-gate work and substantial I/O are demonstrated
+observer costs, not causal proof. Compact mode defers output and moves cheap scope
+checks ahead of admission, but its **32,768-record** buffer filled with **84,606
+diagnostic refusals**; disarm metadata was not retained. Output completed without
+I/O errors/truncation. This is an explicit diagnostic coverage failure, not telemetry
+loss. Compact tracing is not qualified or promoted; accepted records still take a
+shared gate, scope includes background traffic and boundary metadata lacks a reserve.
+
+**Next review boundary:** reduce admitted stage volume and scope, with workload ports
+known before traffic, bounded relevant-lifecycle correlation and reserved arm/disarm/
+shutdown evidence. Preserve unresolved-owner evidence and test memory, overflow,
+freeze/flush and export completeness before further captures. Do not select resolver,
+retry-capacity, batching or Esper/serializer changes without a failed-event boundary.
+Provisional diagnostic design/test effort: **half to one engineering day**, excluding
+new capture/qualification scope and requiring approval. Earlier broad delivery ranges
+remain historical, not revised commitments. The old exact-cutoff wording is superseded
+by human approximate-window guidance; no extension was needed for this investigation.
+
+Full ordered cells, hashes, trace bounds and precise blocker:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/observer-sensitivity-return]].
+No further run, commit/push, defaults, installed-package/service replacement or deployment.
+
+### Subsequent experiment results — 2026-11-29
+
+The reviewed follow-ups have not qualified the original burst envelope:
+
+- Closed-lifetime reuse was rejected and withdrawn after its repeat missed six TCP
+  owners, 15 Writes and 14 Deletes and reported 93/76 file/TCP refusals. Restoration
+  passed 249/249 tests and matched the instrumented baseline publish hash.
+- Two structural-attribution cells exposed substantial lifecycle work and reproduced
+  coverage/refusal failures. Their observer ended after lock release; reported scope
+  durations are **not physical occupancy** or a rigorous capacity bound. Neither
+  priority-only sufficiency nor batching necessity is established.
+- Fork conflict-no-op `RETURNING` feasibility passed file-backed completion/visibility/
+  reopen checks. Production-shaped insertion was faster, duplicates roughly three
+  times slower; inferred mix-weighted savings were only 0.09–0.10 s across 534 calls.
+  The prototype was deferred before collector implementation. At that checkpoint,
+  native suite **251/251 passed**, zero failures/skips; this is not workload qualification.
+
+No new collector behavior/default/deployment is promoted by these follow-ups. The
+original milestone improvement remains retained, evidence gaps remain open, and
+the next scope awaits designer decision. Earlier effort ranges remain historical
+projections, not approval or updated delivery commitments. Detailed results and
+unrun gates: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification]];
+design return: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/lifecycle-service-checkpoint-return]].
 
 This spike materially reduced resolver read amplification, restored lifecycle presence
 in several mixed-load captures and reduced shutdown from minutes to seconds. It also

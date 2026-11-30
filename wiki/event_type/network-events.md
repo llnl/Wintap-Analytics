@@ -99,6 +99,16 @@ TCP and UDP ETL both use the shared `Every10Seconds` Esper context. TCP aggregat
 <!-- GROUND_TRUTH: ../wintap/wintap/core/etl/esper/tcp.epl §query -->
 <!-- GROUND_TRUTH: ../wintap/wintap/core/etl/esper/udp.epl §query -->
 
+The network queries derive first/last seen from **managed `receiveTime`**, not
+producer `eventTime`. TCP transformation copies those values into `FirstSeenMs`/
+`LastSeenMs` without converting them to epoch milliseconds. Do not use the field
+suffix or an interval outside a process lifetime as proof of kernel-event timing
+or wrong ownership; delayed managed delivery can occur after exit. Endpoint/ConnId
+grouping alone also does not prove unique acknowledged workload-connection identity.
+<!-- GROUND_TRUTH: ../wintap/wintap/core/etl/esper/tcp.epl §firstSeen/lastSeen; ../wintap/wintap/core/etl/esper/udp.epl §firstSeen/lastSeen; ../wintap/wintap/core/etl/transform/Transformer.cs §CreateProcessConn -->
+See [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/failed-output-identity-audit-return]]
+for a retained-output audit that preserves this timing ambiguity.
+
 ## Analysis Implications
 
 ### Connection identity compatibility boundary

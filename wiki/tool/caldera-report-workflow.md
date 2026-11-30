@@ -60,6 +60,13 @@ The two older renderer entry points now delegate to the same scoped converter.
 
 ## Live validation — 2026-11-28
 
+Later sensor-backed round:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/caldera-graph-coverage-return]].
+Two five-step operations suites under isolated/installed alpha show all 18 expected
+process lifecycles and TGID parent edges; installed expected file Write absent, with
+same-size wrong pipe-path row. Existing SmokeTests per-path validation exposes the gap.
+Report-only results below remain historical and are not themselves coverage evidence.
+
 - Dedicated ARM64 Sandcat launched unprivileged on the disposable target.
 - Initial encoded-command experiment was invalid: commands must be plaintext at
   ability creation. A later multiline command failed because shell lines were

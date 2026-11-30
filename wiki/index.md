@@ -1,5 +1,74 @@
 # Wintap Ecosystem Wiki Index
 
+**Alpha frozen for release, 2026-11-30:** [[wiki/ALPHA_KNOWN_ISSUES]] — concise
+release limitations and evidence links.
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/alpha-release-pr-draft]] —
+local PR draft and source/manifest reconciliation checklist; further repairs deferred.
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/alpha-source-reconciliation]]
+— reconciliation passed: 841 source files and 424 payload files match; explicit
+candidate and ignored process-document inclusion lists recorded.
+
+Latest review: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/ten-operation-consistency-review]]
+— baseline accepted; repeatable Write-path failure is primary, stale exec names a
+separate issue; checked process/TCP consistency is not full telemetry qualification.
+
+Completed baseline: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/ten-operation-consistency]]
+— ten spaced operations, complete checked process identities and TCP tuples, missing
+payload Writes and one inherited curl name; tactical fixes authorized, none applied.
+
+Proposed general repair direction and impact SWAG:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/fd-lifetime-design-direction]]
+— operation-time file identity, validated paths, explicit unresolved evidence;
+implementation/schema approval still required.
+
+Repeated alpha evidence: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/fd-redirection-network-evidence]]
+— redirected file Write lifetime defect; general repair intake
+[[wiki/todo/linux-file-fd-redirection-path-lifetime]]; two observed TCP conversations
+represented, not packet/byte completeness, Sandcat Disconnect unresolved.
+
+Latest alpha test: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/caldera-graph-coverage-return]]
+— two CALDERA cells; installed Ubuntu arm64 package/service acceptance; 18/18 lifecycle/
+parent edges, but payload Write missing at expected path with exact-size wrong pipe
+target. FD redirection/path-resolution race is moderate-confidence explanation.
+
+Alpha candidate return: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/alpha-candidate-return]]
+— live-birth guard, native 271/271, exact Ubuntu arm64 package and release guidance;
+full disposable installation acceptance pending; partial payload smoke has failed
+controlled oracle (0/32). Queue repair and broad
+observation deferred; no automatic commit/push or real-system deployment.
+Approved direction: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/alpha-candidate-wrap-up-direction]].
+
+Retry/fallback contract: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/unknown-owner-timing-contract-return]]
+— deterministic first/re-admission refusals, native 266/266, admission-ownership
+proposal only; captured cause and original qualification remain open.
+
+Latest designer direction: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/unknown-owner-timing-review]]
+— accepted unknown-owner file delivery finding; deterministic admission/re-admission
+and fallback timing tests before selecting a repair.
+
+Failed-output audit: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/failed-output-identity-audit-return]]
+— eleven file gaps delivered under unknown owner; two TCP candidate groups ambiguous;
+focused attribution-timing review next, no repair/capture selected.
+
+Offline readiness return: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/offline-observer-readiness-return]]
+— replay scope exceeds bounds, metadata/failure tests corrected, native 257/257;
+no live capture readiness or collection repair selected.
+Latest review/direction: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/offline-readiness-review]]
+— inspect failed raw output without expected-owner filtering before expanding diagnostics.
+
+Observer return: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/observer-sensitivity-return]]
+— four new cells pass presence, compact trace overflows; no repair selected, 253/253.
+Latest review: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/compact-observer-review]]
+— validate reduced diagnostic coverage against retained traces and reserve control
+metadata before further live captures.
+
+Operation-localization return: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/operation-loss-localization-return]]
+— operation-aware fixtures/native 252-case suite pass; failing control untraced,
+traced cell non-reproducing. Precise missing-stage blocker; no repair selected.
+Review/next direction: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/observer-effect-review-and-direction]]
+— reversed trace pair, then lower-cost observation if needed; human clarified the
+time budget is approximate and beneficial extensions are allowed.
+
 Caldera report workflow: [[wiki/tool/caldera-report-workflow]] — two bounded Linux
 operations validated, current-report parsing/loading/rendering and headless explorer
 checks pass; Lintap capture/correlation remains pending.
@@ -7,6 +76,26 @@ checks pass; Lintap capture/correlation remains pending.
 Next developer assignment: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/dev_handoff]]
 — Linux mixed-sensor backlog: stage-level measurements, controlled baseline,
 bounded repair iterations, upstream drain accounting and original-load gates.
+Fork feasibility return: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification]]
+— provider semantics pass, but duplicate penalty offsets insert savings; collector
+trial deferred, 251/251 native tests, no behavior change. Next direction:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/post-fork-loss-localization-direction]]
+— bounded operation-level trace/readback correction and missing-event localization.
+Structural checkpoint return: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/lifecycle-service-checkpoint-return]]
+— reviewed in [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/lifecycle-checkpoint-review]]:
+partial progress; timing-boundary correction and fork feasibility gates required.
+— two diagnostic cells, lifecycle cost/ownership contract and
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/fork-write-reduction-instruction-draft]]
+for review; no priority/batching implementation approved.
+Designer decision package: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/designer-update-closed-lifetime-reuse]]
+— rejected reuse comparison reviewed. Next phase:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/next-phase-lifecycle-service-design]]
+— bounded design/attribution checkpoint, durability-before-visibility retained;
+behavior-changing implementation awaits the design return.
+Bounded repair return: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification]]
+— closed-lifetime reuse rejected/withdrawn after matched repeat failures; prior
+behavior restored with 249/249 tests and matching baseline publish hash. Structural
+design review recommended; no full qualification or new implementation authorization.
 Milestone engineering report for review:
 [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/milestone-engineering-report]]
 — baseline-to-current results, incomplete original-burst qualification, proposed

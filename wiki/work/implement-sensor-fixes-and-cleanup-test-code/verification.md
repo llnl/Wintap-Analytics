@@ -30,6 +30,541 @@ tags: [feature-work, testing, verification, sensor-fixes]
 
 # Verification: Sensor Fixes and Test Cleanup
 
+## Additional CALDERA missing-telemetry round — completed
+
+**Subsequent ten-operation continuous baseline:**
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/ten-operation-consistency]].
+26m30.49s, 155.49–158.53s post-completion gaps; 10/10 operations / 30/30 steps,
+110/110 process lifetime and parent identity checks; 0/10 payload Writes, five
+same-shell pipe Writes. Each curl tuple has four activities/correct PID/hash, but
+round 10's name is inherited `dash`. 11/11 observed TCP tuples represented, agent
+Disconnect present with shutdown tail. Aggregate 1,556 File capacity refusals,
+102 logged no-path Writes; no per-case causal assignment. FDs 387 throughout,
+RSS non-monotonic, complete serializer/ETL drain, 4.26s stop, environment restored.
+Private analyzer run with `annotations/acme4/.venv/bin/python` over finalized output;
+normalization errors zero. SmokeTests quality regression 22/22 pass. No source fix
+or patched retest performed; tactical repairs authorized but require bounded evidence.
+
+Approved repeat follow-up completed:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/fd-redirection-network-evidence]].
+Thirty synthetic file cases, annotated CALDERA dup/write/restore proof, lower-load
+0/6 immediate versus 6/6 two-second-held Writes; general FD-lifetime defect strongly
+supported. Packet oracle two/two TCP conversations represented, 15 rows/31 emitted
+events versus 93 wire packets, no completeness claim; Sandcat close unresolved.
+Environment restored, services/agent stopped, quality controls 22/22; no repair.
+
+Human designated disposable lab VMs and authorized old Lintap removal/data deletion.
+Exact alpha installed through apt, systemd sensor/pidstat start/stop/restart pass,
+2.48-second stop, nine prior finalized files and agent-state bytes preserved. Shared
+default-root mount cleanup interrupted; fresh VM-local roots used, no full old-data
+preservation/clearance claim. Both installed and isolated cells pass five CALDERA
+steps, 18/18 process lifecycle and parent edges. Installed payload Write absent at
+expected path, exact-size 43-byte wrong-pipe Write found for shell; moderate-confidence
+FD redirection/path-resolution race, not proven syscall causality. Existing validation
+yellow; no completeness promotion. CALDERA regressions 6/6, quality 22/22.
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/caldera-graph-coverage-return]].
+
+## Alpha candidate wrap-up — 2026-11-29 local / 2026-11-30 UTC
+
+Narrow live-start/reference-time UTC FILETIME guard implemented; equal birth accepted,
+one tick earlier rejected, historical closed lifetime precedence preserved. Native
+working-tree and frozen-source suites each pass **271/271**. Self-contained Ubuntu
+24.04 arm64 Release `.deb` built, staged checks/mandatory native dependencies verified,
+source and payload manifests hashed with zero frozen-source mismatches. Experimental
+observers and upload adapters default off. Exact hashes, commands, runtime smoke
+results and remaining install prerequisites:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/alpha-candidate-return]].
+Full package-manager/systemd acceptance remains pending on a designated disposable
+full-OS target; extracted payload has readable three-stream output, one 4.02-second
+clean stop and preserved prior files/agent state, but independent controlled child
+readback failed 0/32. Further restart was tool-timeout interrupted, then candidate-only
+SIGTERM and final clean-shutdown log confirmed; no candidate process remains. This is
+partial runtime smoke, not controlled-workload or installation acceptance. No commit,
+push, real-system deployment or original-burst qualification. Earlier 266-test finding
+below is the pre-guard historical checkpoint, not current fallback behavior.
+
+## Deterministic unknown-owner timing — completed, 2026-11-29
+
+Start 23:18:47 UTC, approximate 60–90-minute target, decisive early return/no extension.
+Native **266/266**, zero failures/skips (nine new focused cases). Actual queue/resolver/
+owner application/fallback with injected scheduling clock and barriers; fixture mirrors
+decision order, does not invoke full EventChannel/Esper/Parquet. Same fallback assignments
+extracted to shared actual-path helper; policy unchanged. First admission full emits
+at attempt 0; competitor fills dequeued slot and causes original fallback at attempt 1,
+no exhaustion, Q=1/I=1 at capacity one. No competitor continues until registration.
+Ten callbacks with injected 500-ms service finish at 15 seconds, not fixed deadline.
+Failed SQL birth does not publish active identity. Actual live hash fallback also
+accepts an event predating live birth: separate correctness concern, not captured cause.
+Exploratory fixture failures preserved; no runtime behavior repair or live capture.
+State table/test commands/one admission-lease proposal:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/unknown-owner-timing-contract-return]].
+
+## Failed-output identity-independent audit — completed, 2026-11-29
+
+Start 23:07:54 UTC; evidence complete by 23:11:56 UTC, no extension/new capture.
+Captured boot/clock/workload/pair prerequisites and retained managed artifact hash
+verified. Original control's seven Write/four Delete gaps are each one exact path/
+activity same-PID, lifetime-compatible raw row under explicit unknown sentinel,
+not absent output or different real owner. All remain absent under expected identity.
+Two TCP gaps each have eight unknown-owner endpoint candidates; `tcp.epl` projects
+receiveTime, so out-of-lifetime first/last fields do not prove kernel-time mismatch.
+Unique acknowledged-connection correspondence remains ambiguous.
+
+Five affected child identities have correct Start/Stop and final closed durable state,
+exact birth and durable parent/workload parent PID agreement. Eventual state is not
+lookup-time availability; 40/22 refusals count attempts, no exact event/path linkage.
+Earlier baseline corroborates three Write/three Delete unknown-owner gaps; repeat has
+no targeted oracle gap, different workload/artifact preclude causal comparison.
+Native Python **10/10 fixtures pass**; no C# change/rerun (257/257 prior checkpoint).
+Full per-gap table/commands/limits:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/failed-output-identity-audit-return]].
+Readback/fixtures only; no observer integration, repair, live capture or promotion.
+
+## Offline observer readiness — active, 2026-11-29
+
+Start **22:27:56 UTC**, target 60–90 minutes under revised approximate guidance.
+Wintap `lmb-07` instruction before edits. **No additional live capture authorized**
+until readiness return reviewed. Offline selector preserves unknown owners and first
+object/stage/identity transitions, with bounded repeat counters and separate metadata.
+No final expected hash or future PID oracle required; loopback/process scope remains
+broad and explicitly excludes nonloopback traffic.
+
+Both complete traces pass source count/sequence health. At proposed 32,768 records,
+8,192 identities and 256 reserved metadata receipts, selector fails identity bounds:
+**25,395 / 28,891** refused attempts. Metadata **126/126**, headroom **130** each.
+Analysis-only enlarged accounting (not a proposed runtime budget) shows full selected
+demand **50,904 / 51,887 records**, **19,474 / 20,446 identities**, encoded output
+**29,037,264 / 29,952,166 bytes**. Collapsing repeated misses/admissions removes only
+524/1,168 receipts. UTF-16 string content counted per retained occurrence is
+**13,952,794 / 14,994,456 bytes**, excluding object headers, arrays/weak-table metadata
+and flush allocations. These are demand accounting, not measured runtime memory.
+
+Concrete corrections in progress: 256 independently reserved compact metadata slots,
+final armed state, actual slot-size reporting, derived (not enforced) memory ceiling
+label, complete unwritten-slot failure accounting and sequence-ordered frozen output.
+Two selector fixtures cover known last-stage chains/overflow metadata; native tests
+cover failed flush, slow-flush timeout, concurrent freeze and metadata-after-overflow.
+Native test gate running. Runtime selector not integrated; no readiness claim or
+buffer enlargement. If bounded scope needs broader work, return blocker/estimate.
+
+Offline return: native **257/257**, zero failures/skips; two selector fixtures pass.
+Measured slot **768 bytes**, 32,768 bulk + 256 metadata elements **24.1875 MiB** before
+headers/strings/identity/flush. Metadata-after-overflow, complete failed-write discard,
+slow Close timeout/completion and concurrent freeze tests pass. Shared output-byte cap
+and boxed/sorted flush allocations remain limitations. **Readiness blocked** by full
+selector demand, no runtime selector integration/new live capture/publish. Detailed
+table/conditions/next proposal:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/offline-observer-readiness-return]].
+
+## Observer-sensitivity investigation — active, 2026-11-29
+
+Updated designer direction/human proceed supersedes earlier exact outer cutoff.
+Start **20:20:41 UTC**, target approximately **22:20 UTC**; approximately one useful
+additional hour permitted with recorded reason/estimate. Wintap `lmb-06` instruction
+prepared before work. Frozen retained artifact/workload reverse-order trace-on/off
+pair first, fresh roots and identical resource sampling. First traced cell running;
+analyze immediately on a traced failure. At most four additional cells, conditional
+smaller-observer pair only after validation; no behavior repair authorized.
+
+Readback consistency now reconciles actual parsed receipt count/order/unique sequence
+against terminal Written and admission sequence semantics. A retained summary alone
+does not establish exported completeness. Unknown sentinels separated from conflicting
+real hashes; recovery fixture uses admitted retry, not refused-then-resolved semantics.
+
+Reverse trace-on completed: same managed/workload hashes, 35 batches/672 pairs,
+actual burst **192.95 pairs/s**, all checked file activities/TCP owners present,
+file/TCP refusals/exhaustion zero. Receipt Start p99/max **2.822/2.937 s**, Stop
+**3.031/3.042 s**. Shutdown **4.57 s**, both exits zero, no force. Trace accepted/
+written/parsed **167,927**, sequence consistency passes, zero errors/refusals/
+truncation; **97,943,945 bytes** before summary, 663,792 intentional scoped-out calls.
+No traced failure to analyze. Reverse off control running; lower offered rate than
+prior cells and unmeasured background effects prevent causal attribution.
+
+Same whole-run resource sampling shows control/prior traced/reverse traced maximum
+RSS roughly **1.46/1.46/1.43 GiB**, CPU tick deltas **4,340/4,196/4,478**, process
+write-byte deltas roughly **26.3/114.9/121.6 MiB**. These demonstrate substantial
+additional traced I/O, not isolated burst overhead; GC events were not independently
+sampled. Do not infer plateau or exclusive observer causality from these short runs.
+
+Reverse off also passes checked activities/672 TCP owners, zero refusals/exhaustion.
+Actual burst **199.31 pairs/s**, Start receipt p99/max **3.645/3.852 s**, Stop
+**3.269/3.323 s**; shutdown **7.09 s**, exits zero, no force. Order-balanced retained
+table therefore has one failing off run and three passing cells: variability, not
+demonstrated observer causality. Conditional smaller observer justified by concrete
+shared-gate/scoped-out costs and about 94–98 MB of trace I/O, not by a selected repair.
+
+Compact diagnostic opt-in declared in Wintap instruction: **32,768 preallocated
+value slots**, **32 MiB output bound**, conservative **1 GiB retained-memory ceiling**
+including strings/identity metadata (not measured RSS allocation). Disabled/file-scope/
+nonloopback checks before shared admission gate; accepted records still serialize
+under it. Controlled payload prefix plus loopback traffic/relevant lifecycle receipts;
+not exact controlled-port/background isolation. Immutable value/string snapshots,
+bounded weak identity admissions, no JSON/output I/O before closed admission at
+shutdown. Overflow never overwrites and invalidates completeness; early arm/disarm
+races and existing two-second flush timeout remain explicit coverage limitations.
+Concurrent immutable-snapshot/identity/overflow/no-early-I/O test added; native
+suite and isolated publish running before any compact capture.
+
+Compact native suite **253/253**, zero failures/skips; isolated Release self-contained
+publish succeeds. New concurrent test verifies fixed-capacity overflow, stable shared
+message identity, immutable captured hash after mutation, and no output before Close.
+Compact trace-on capture launched (third of maximum four additional cells); no
+overflow/flush completeness assumed before readback. Matched off control pending.
+
+Compact on completed with checked file/TCP presence complete, zero attribution
+refusals/exhaustion. Burst **189.96 pairs/s**, Start receipt p99/max **3.237/3.347 s**,
+Stop **3.007/3.017 s**; clean shutdown **6.88 s**, exits zero, no force. Managed hash
+`197cc6bc5a6a406e9bc045e5b3b3a1e99c3e6ebe872072428b3f0f034f461734`; workload unchanged.
+
+**Compact trace incomplete:** 32,768 accepted/written/parsed, **84,606 diagnostic
+refusals**, disarm marker unobserved after capacity exhaustion. 18,103,170 output
+bytes before summary; no byte refusal/error/truncation/discard, closed writer.
+This is diagnostic overflow, not telemetry retry refusal or unique-event loss.
+Scope remains too broad for declared capacity: accepted records include 15,290 File,
+7,572 TCP messages, 3,820 Process messages, 6,028 aggregate rows and 58 metadata
+receipts. No buffer enlargement/extra capture; final matched off control running.
+Deferred output reduced burst I/O by design but trace coverage failed, so this
+observer is not qualified for missing-event absence inference. Earlier readiness
+tests establish bounded behavior, not sufficient workload coverage.
+
+Final compact off passes activities/TCP **672/672**, zero refusals/exhaustion. Burst
+**196.25 pairs/s**, Start receipt p99/max **3.310/3.516 s**, Stop **3.281/3.304 s**;
+clean **5.53 s** stop, exits zero/no force. All four new cells pass presence; compact
+trace incomplete, cap reached. No repair selected. Full ordered return:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/observer-sensitivity-return]].
+
+## Operation-aware loss localization — active, 2026-11-29
+
+Designer direction/human proceed: actual start **19:59:42 UTC**, fixture readiness
+gate **20:44:42 UTC**, final **21:59:42 UTC** (earlier than original outer deadline).
+Last 20 minutes reserved for shutdown/readback/return. Wintap instruction `lmb-05`
+prepared before edits. Diagnostic/readback work only; retained resolver behavior,
+lock-scope observer disabled, at most one trace-off and one trace-on fixed cell.
+
+Five Python fixtures pass on native Linux: activity-specific gaps despite path
+presence, unknown-hash retry EventId chain, conflicting/reused-PID lifetimes,
+captured boot/tick/mapping prerequisites and incomplete summary/refusal/truncation/
+output failure. Initial native suite 251/251, zero failures/skips. Added a native
+Unix-control test; updated suite/publish/control cell gate running.
+
+Trace readback no longer uses live boot or activity-blind final-hash joins. Candidate
+discovery requires path/activity/PID/captured event lifetime (TCP known port where
+available); EventId follows managed message retries, not aggregate/projection objects.
+Conflicts/overlapping lifetimes/multiple messages remain explicit. Private detailed
+gap evidence retains real identifiers; persistent return must use synthetic labels.
+Missing receipts mean pre-observer/unknown, not kernel loss. Trace arm state is
+in-memory via bounded datagram control, burst batches 19–22; setup/shutdown metadata
+remain within existing record/byte bounds. Actual successful mutation/failure markers
+distinguish statement completion from bare register-return, not power-loss durability.
+
+### Trace-disabled control completed
+
+Native Unix-control test/publish gates succeed; 35 batches/672 pairs, same one-worker
+normal ETL/readiness/barrier, zero post-workload wait. Managed hash
+`5273a25eaaf0a84e59116b1cf9642106efd59100a9d080809d5323143dd97a37`, workload
+`04aca59b065531d83388fc1cec9cf40f5449b965b78e2005a397942074ca9fa2`.
+Actual burst **199.58 pairs/s**. Missing **7 Writes / 4 Deletes** in batch 19,
+TCP owners **670/672**; file/TCP retry refusals **40/22**, exhaustion zero.
+Receipt Start/Stop maxima **3.632/3.204 s**; clean shutdown **5.34 s**, workload/
+collector exit zero, no force. No trace, so no last managed stage assignment.
+Second/final burst-traced cell running; same artifact/load, no behavior comparison.
+
+### Operation-localization return — non-reproduction blocker
+
+Final native suite **252/252**, zero failures/skips; six Python fixtures pass natively.
+Second/final traced cell uses the same managed/workload hashes. Actual burst
+**198.95 pairs/s**, all supported file activities present, TCP owners **672/672**,
+file/TCP refusals/exhaustion zero. Receipt Start p99/max **2.966/3.086 s**, Stop
+**3.137/3.147 s**; shutdown **6.01 s**, both exits zero, no force.
+
+Trace **162,387 accepted/written**, zero refusals/errors/truncation/discards, closed
+summary with arm/disarm. 93,641,794 bytes before summary; 619,782 intentionally
+scoped out. Across armed-window traffic 2,507 initially unknown-hash managed chains
+progress from owner-miss to owner-resolved (1,232 File / 1,275 TCP), not controlled-
+only conservation proof. No mutation failure markers observed.
+
+**Blocked:** the untraced control fails while the traced run passes. No last positive
+managed stage can be assigned to the control's seven Write/four Delete/two TCP gaps.
+Possible observer/scheduling effects and ordinary variability cannot be separated;
+no third run, behavior repair or qualification claim. Full synthetic gap table,
+trace coverage and next diagnostic review boundary:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/operation-loss-localization-return]].
+
+Returned **20:09:28 UTC** within budget; no collector running. Complete persistent
+diff/new-return privacy, links and whitespace checks pass. No further work scheduled
+without designer review; early return does not waive missing evidence.
+
+## Revised fork-only feasibility trial — 2026-11-29
+
+Human directed proceeding after designer review. Started **19:27:47 UTC**, original
+deadline **23:28:46 UTC**, no reset. Wintap instruction `lmb-04-fork-feasibility.md`
+records provider/equivalence, inserted/duplicate cost and observer correction gates.
+Initial file-backed pinned-provider feasibility test running: full RETURNING result
+completion/disposal before second-connection visibility/reopen, separate complete
+insert/duplicate operation timings. Proxy schema timings cannot select production
+path alone; full resolver equivalence/cost remains required. No fork behavior change
+or new capture yet. Historical checkpoint durations are **scope timings, not physical
+occupancy**, because disposal sampled after lock release; designer review correction
+must accompany all prior cost-budget interpretation.
+
+### Fork feasibility return — collector trial deferred
+
+File-backed provider test passes one-row insertion/no-row conflict, full result
+completion/disposal, second-connection visibility and clean reopen. Does not prove
+crash/power-loss durability or public-registration equivalence. Proxy schema was
+slower for RETURNING on both cases; production-shaped measurements reverse order
+over three rounds and repeat during the full suite.
+
+| Complete command/result cost, mean per call | Existing fork path | RETURNING prototype |
+|---|---:|---:|
+| Production insert, first run (450 calls each) | 3.976 ms | 3.092 ms |
+| Production duplicate, first run | 0.502 ms | 1.756 ms |
+| Production insert, repeat (450 calls each) | 3.856 ms | 3.013 ms |
+| Production duplicate, repeat | 0.441 ms | 1.560 ms |
+
+The second diagnostic's 534 fork calls / 888 statement scopes imply **354 inserts /
+180 duplicates** (66.3% inserts), conditional on one existence scope per call and
+one insert scope on success; no independent outcomes recorded. Applying that mix
+estimates savings **0.164 / 0.181 ms per call**, about **0.088 / 0.097 s** across
+534 calls. Prototype construction omits the non-fork conflict-update clauses and
+one unused unknown-parent parameter; it is not a full production implementation.
+Timings are sequential file-backed tests, not workload-qualified service bounds;
+no statistical significance or full-path speedup claimed.
+
+**Decision: defer/reject this prototype as a burst-repair candidate at the net-benefit
+gate.** Insert improvement is offset by substantially slower duplicates and leaves
+only a small, mix-sensitive estimated gain. No collector fork behavior changed or
+candidate capture launched. Public-path equivalence/concurrency/failed-write tests,
+corrected observer/matched overhead and direct registration targets remain unrun;
+feasibility stop makes them prerequisites for any future revival, not passing gates.
+
+Initial focused test 1/1, expanded focused suite 2/2, full native suite **251/251**,
+zero failures/skips. Private logs `linux-mixed-c3-feasibility.log`,
+`linux-mixed-c3-feasibility-production.log`, `linux-mixed-c3-full-repeat.log` retained.
+Feasibility test source retained; no new publish, collector, defaults, commit/push
+or deployment. Prior `lmb-01` behavior remains. Return to designer for next scope
+rather than adding a cache, worker, batching or priority trial to this tranche.
+
+## Active structural-design checkpoint — 2026-11-29
+
+Designer-approved phase started **19:00:28 UTC**, checkpoint deadline **20:30:28 UTC**,
+within original 23:28:46 UTC outer limit. Design/targeted attribution only, at most
+two fixed diagnostic bursts; behavior-changing implementation still gated.
+Wintap instruction `lmb-03-lifecycle-service-checkpoint.md` records scope before edits.
+
+Added Linux-only opt-in private burst timing: bounded 8,192 queued/50,000 total
+records, outermost lock scopes (reentrant acquisition excluded), SQL attribution
+to the executing caller, armed at batch 19 and disarmed before batch 23. No queue/
+retry/default change. Observer coverage and overhead must be reported, not assumed
+complete. Native regression/publish/first diagnostic burst gate running; source
+stage map and cost-contract return in progress. Diagnostics are not qualification.
+
+### Structural checkpoint measured return
+
+See [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/lifecycle-service-checkpoint-return]]
+for full cost table, ownership diagram, limitations and proposed instruction.
+Both native suites pass **249/249**, isolated publishes succeed. First diagnostic
+checks pass all payload activity/TCP owner presence; second misses eight Writes,
+four Deletes (batch 19) and eight TCP owners. File/TCP refusals **46/83**, exhaustion
+zero. Second receipt Start/Stop maxima **3.004/3.051 s**, shutdown **6.75 s**, no force.
+Timing records **9,366 / 11,915**, zero refusals/errors. Second observer covers
+additional durable reads/PID tags; changed overhead is explicit, not a matched
+behavior-performance comparison. No full event-stage correlation/loss attribution.
+
+Controlled second-burst parent/child fork/Stop service **1.227 s**; other lifecycle
+service **2.063 s** in armed interval, measured reads **1.762 s**. No rigorous
+occurrence-to-registration bound or numeric service quota follows. Proposed fork-only
+equivalent check/insert reduction is ready for designer review; no implementation.
+Two-cell limit reached; no more captures or speculative repair in this checkpoint.
+
+Checkpoint return prepared **19:10:49 UTC**, before the 20:30:28 maximum deadline.
+Short duration does not waive the missing measurement gates; return explicitly
+limited evidence rather than filling the budget with extra cells. No behavior-changing
+implementation, commit/push, defaults or deployment. Diagnostic observer remains
+opt-in and unqualified; its failure/cap tests are deferred and it is not a production
+logging facility. Private capture evidence retained.
+
+## Designer-reviewed six-hour execution window — 2026-11-29
+
+Started **17:28:46 UTC**, deadline **23:28:46 UTC**, first hypothesis decision
+**18:13:46 UTC**. Exact timing is also retained in a private manifest; failed
+builds/captures do not restart the clock. Both source and wiki working trees were
+clean on the matching feature branch at entry; source baseline `8f25193`.
+
+The initial instrumentation-only baseline is building/testing and running a fixed
+**35-batch / 672-pair** original-pattern comparison: same 16/128/every-twentieth/
+three-second pattern, normal ETL, one resolver worker, opt-in readiness/barrier,
+zero pre-stop wait and tracing off. Worker configuration stays fixed for any source
+candidate comparison; this is not default tuning. Added closed snapshot/SQL-hit and
+qualified-miss counters plus registration-kind timing before selecting the repair.
+Fixed-batch runner and captured boot epoch/tick/clock samples support equal-count
+and portable readback. Missing captured boot prerequisites now fail explicitly in
+process/interval readback. Native baseline results and opportunity decision pending.
+<!-- GROUND_TRUTH: ../wintap/developer_docs/instructions/lmb-02-closed-lifetime-reuse.md; ../wintap/devtools/linux_mixed_sensor_soak.py; ../wintap/devtools/linux_mixed_candidate_run.py; ../wintap/wintap/core/infrastructure/DuckDbOperationMetrics.cs -->
+
+### Instrumented fixed-burst baseline and opportunity decision
+
+Native baseline tests **249/249 passed**, no skips/failures; isolated Release
+linux-arm64 self-contained publish succeeded. Managed SHA-256
+`5619d845803e94f1dc5e96e725918c657a942884fd251dff3a3f8d099fc4e4ac`;
+workload SHA-256 `fa7775abd5a398f6512d61f4c2745cd5e5e6fee4a17487629b78f84c1102f4bb`.
+Private evidence label: `linux-mixed-c1-baseline-fixed-burst-20261129`.
+
+- 35 batches, **672 pairs**, workload/collector exit 0, no forced stop; shutdown
+  **4.15 s**, zero post-workload wait.
+- Independent lifecycle/lineage and TCP owner presence **672/672**; file owner/path
+  presence **2,688/2,688**. Operation readback still misses **3 Writes and 3 Deletes**,
+  all batch 19. Presence is not operation conservation.
+- Start receipt p99/max **3.379/3.696 s**; Stop **3.300/3.353 s**. These are receipt
+  metrics, not direct registration target qualification.
+- File retry capacity refusals **20**, exhaustion 0; TCP refusals/exhaustion 0.
+- Across two reported diagnostic intervals, **1,940 closed SQL hits**, **34 closed
+  snapshot hits**, **13,874 qualified snapshot misses**. Identity SQL **8.378 s**,
+  registration SQL **13.490 s**. Aggregate/nested hold **28.087 s** is not exact
+  physical occupancy. Totals are reported intervals, not whole-capture accounting.
+
+Decision before the 45-minute checkpoint: closed-lifetime reads are a measurable
+opportunity; proceed with the single bounded reuse candidate. Necessary registration
+cost remains larger, so reuse is not presumed sufficient. No worker change bundled.
+
+### Candidate correctness work and native checks — pending comparison
+
+Reuse uses the existing historical-cache capacity. Durable successful Stop and
+late Start/pending-exit application read the actual stored interval/full metadata;
+unmatched/failed persistence does not seed evidence. Identity/hash consumers reuse
+eligible intervals before the DB lock. PID mutation clears persisted evidence while
+preserving unrelated pending exit evidence; parent repair and maintenance invalidate
+persisted cached metadata. Clear removes all evidence. Overlap checks prevent an
+older closed interval hiding a newer stored birth.
+
+The first candidate suite exposed **six failures**: pending-exit preservation,
+three cold-path component expectations and two cache-counter expectations. These
+were addressed within the same repair iteration; no identity assertion was relaxed.
+Second suite **252/252 passed**. Two additional PID-reuse/eviction cases and final
+invalidation edits are now undergoing the full suite/publish before capture. Final
+candidate results pending; no retain/acceptance decision yet.
+
+Final-check v3 passed **252/254**: retention-history preservation failed and the
+earlier cache population changed a hit counter. The gate prevented publish/capture.
+New internal stored-reuse provenance now separates candidate entries from original
+retention/pending-exit evidence; maintenance invalidates only candidate entries.
+Hash fast-path also requires this provenance, preserving legacy historical lookup
+policy. v4 passed **253/254**, with only the corresponding miss-counter expectation
+remaining; updated the expected earlier reuse without relaxing identity assertions.
+v5 suite/publish/capture gate pending. All failed attempts remain retained privately.
+
+### First frozen candidate burst — 2026-11-29
+
+v5 native suite **254/254 passed**, zero skips/failures; isolated Release publish
+succeeded. Candidate managed SHA-256
+`a0bff29a4cdcddd6ce55780ca06d33c44aaba828d9ebcdf7a8368130b8487dfd`;
+workload hash unchanged. Evidence: `linux-mixed-c1-candidate-fixed-burst-20261129`.
+
+| First fixed-count comparison | Baseline | Candidate |
+|---|---:|---:|
+| Pairs / checked lifecycle-lineage / TCP owners | 672 / 672 / 672 | 672 / 672 / 672 |
+| File owner/path presence | 2,688/2,688 | 2,688/2,688 |
+| Missing Writes / Deletes | 3 / 3 | 0 / 0 |
+| File retry refusals / exhaustion | 20 / 0 | 0 / 0 |
+| TCP retry refusals / exhaustion | 0 / 0 | 0 / 0 |
+| Start receipt p99 / max | 3.379 / 3.696 s | 3.886 / 4.040 s |
+| Stop receipt p99 / max | 3.300 / 3.353 s | 3.809 / 3.850 s |
+| Shutdown, zero post-workload wait | 4.15 s | 5.93 s |
+| Burst duration / rate | 0.694 s / 184.38 pairs/s | 0.638 s / 200.52 pairs/s |
+| Workload duration including final pause | 121.996 s | 122.151 s |
+
+All candidate supported payload activity presence checks pass. Write requested
+bytes **11,010,048** match this oracle payload total; Reads include extra/EOF
+requests, not successful-transfer equality. Presence/zero refusals do not prove
+exactly-once, every TCP endpoint or complete kernel-to-Parquet accounting.
+
+**Corrected summary extraction:** summing every completed-log timing summary gives
+baseline/candidate identity SQL **7.925/5.876 s**, registration SQL **13.652/15.365 s**,
+other SQL **0.728/5.355 s**; closed SQL hits **1,940/181**, qualified snapshot misses
+**20,162/20,686**. These supersede the initial two-interval time/miss totals above;
+the opportunity count 1,940 is unchanged. Different startup/background registration
+counts limit equal-work inference. Nested hold **26.470/28.042 s** is not physical
+occupancy. Added population SQL outweighs measured identity-read SQL savings.
+
+Correctness/refusal results improved in this cell, but receipt tails did not improve
+and the candidate arrival burst was faster. **Retention/performance decision pending**;
+no longer qualification yet. Sequential frozen baseline/candidate repeats launched
+with the same fixed 35-batch pattern/configuration and unchanged managed artifacts.
+
+### Matched repeats — candidate rejected and withdrawn
+
+Both repeats completed 35 batches/672 pairs, workload/collector exit 0, zero
+post-workload wait, no forced termination; managed/workload hashes unchanged.
+Evidence labels `linux-mixed-c1-baseline-fixed-burst-repeat-20261129` and
+`linux-mixed-c1-candidate-fixed-burst-repeat-20261129`.
+
+| Repeat comparison | Baseline | Candidate |
+|---|---:|---:|
+| Checked lifecycle/lineage presence | 672/672 | 672/672 |
+| TCP owners | 672/672 | 666/672 |
+| File owner/path presence | 2,688/2,688 | 2,688/2,688 |
+| Missing Writes / Deletes, batch 19 | 0 / 0 | 15 / 14 |
+| File / TCP capacity refusals | 0 / 0 | 93 / 76 |
+| Exhaustion, both streams | 0 | 0 |
+| Start receipt p99 / max | 3.531 / 3.772 s | 3.992 / 4.147 s |
+| Stop receipt p99 / max | 3.226 / 3.278 s | 3.604 / 3.666 s |
+| Shutdown | 5.94 s | 6.52 s |
+| Actual burst duration / rate | 0.642 s / 199.34 pairs/s | 0.655 s / 195.48 pairs/s |
+| Workload duration, final pause included | 122.272 s | 122.340 s |
+| Reported identity SQL | 7.252 s | 5.574 s |
+| Reported registration SQL | 13.196 s | 13.985 s |
+| Reported other SQL | 0.738 s | 5.039 s |
+
+Candidate did not repeat its initial completeness/refusal result and receipt tails
+worsened again despite slightly slower measured burst input. Summed reported SQL
+categories rise **21.186 → 24.598 s** in the repeat; population reads move work onto
+the serialized registration path rather than removing enough work overall. Different
+background/Refresh counts and nested timing still prevent exclusive causal claims.
+
+**Decision: reject this closed-lifetime reuse implementation.** Preserve all four
+captures, candidate publish, failed tests and complete candidate diff/source privately.
+Withdraw only this iteration's reuse code, cache helpers and candidate-only tests;
+retain instrumentation, fixed-batch runner and captured-boot readback improvements.
+Retain the prior `lmb-01` behavior. Native post-withdrawal tests/publish are pending.
+No second repair, 20-minute soak or stop-under-load qualification launched.
+
+| Window gate | Final experimental disposition |
+|---|---|
+| Focused candidate tests/publish | Pass: 254/254 and isolated publish; does not override capture failure |
+| Checked identity/lineage | Pass for presence in four cells; conflicting/exact observation audit incomplete |
+| Supported operation/TCP owner completeness | Fail: candidate repeat has gaps |
+| Zero retry refusals/exhaustion | Fail: refusals reproduced; exhaustion zero |
+| Substantial tail/recovery improvement | Fail for receipt tails; direct registration latency/recovery qualification incomplete |
+| Accounted shutdown | Partial: clean managed exits in 4.15–6.52 s, not full kernel/fault/under-load proof |
+| Longer/resource/target qualification | Blocked/deferred by short-burst rejection |
+
+Recommended next checkpoint: review lifecycle isolation and ordered persistence,
+including durability-before-visibility, parent/Stop ordering, mutation invalidation,
+bounded overload/fairness, crash/failure accounting and staged shutdown. Registration
+SQL remains larger than identity SQL in all four cells; qualified misses still
+dominate lookup counts. This supports structural review, not an approved asynchronous
+implementation or a proof that all loss originates in the resolver. Do not add a
+second negative-cache, worker or dependency experiment to this window.
+
+### Window closeout — 18:18:35 UTC
+
+Post-withdrawal native suite **249/249 passes**, zero skips/failures; isolated Release
+self-contained publish succeeds and returns **exactly the instrumented baseline
+managed SHA-256** `5619d845803e94f1dc5e96e725918c657a942884fd251dff3a3f8d099fc4e4ac`.
+No test collector is running. The experiment stops early after decisive rejection,
+approximately **50 minutes** into the six-hour maximum, without restarting the
+clock or consuming remaining time on a second speculative repair.
+
+Final working-tree source changes are diagnostics and measurement tools, not the
+rejected reuse behavior. Native restore added an empty linux-arm64 target entry to
+the shared API lockfile; retained as generated build metadata, no dependency upgrade.
+Candidate-only tests/source survive in private evidence, not the active test suite.
+Commands used the native Linux test project, isolated `--artifacts-path`, Release
+linux-arm64 self-contained publish, fixed `--batch-count 35 --duration 120` runner
+and both retained readback analyzers; config/flags/hashes are recorded above.
+No commit, push, package/service replacement, defaults or deployment. Original-load
+qualification stays open; handoff is the structural design checkpoint recommendation.
+
 ## Milestone report and current disposition — 2026-11-29
 
 Reviewer summary:

@@ -46,6 +46,7 @@ recorded.
 
 | Priority | Item | State | Summary |
 | --- | --- | --- | --- |
+| P1 — High | [[wiki/todo/linux-file-fd-redirection-path-lifetime]] | Open | Successful redirected Writes lost or mislabeled as pipe; syscall proof and 0/6 immediate versus 6/6 held-FD control. General lifetime repair design pending. |
 | P2 — Medium (provisional) | [[wiki/todo/duckdb-2-upgrade-evaluation]] | Open | Benchmark DuckDB 2.x provider/engine separately from prepared resolver statements; quantify backlog benefit and cross-platform/storage compatibility after the bounded repair. |
 | P1 — High (provisional) | [[wiki/todo/linux-process-name-exe-fallback]] | Promoted | Source repair and focused qualification complete; bounded Linux name evidence passes 8/8, while affected-row lineage and historical disposition remain open. |
 | P1 — High | [[wiki/todo/linux-process-executable-attribution]] | Promoted | Bounded Linux capture and deterministic paired-row DBT selection complete; as-of/history, broader ambiguity and native Windows remain separate. |
