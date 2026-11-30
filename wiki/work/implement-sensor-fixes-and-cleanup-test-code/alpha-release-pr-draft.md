@@ -51,6 +51,10 @@ they require a companion documentation change rather than appearing in the Winta
 
 ### Validation
 
+- Separate Wintappy follow-up: fixed `process_summary` fanout by enforcing one row
+  per join key across host and process activity summaries, preserving aggregate
+  coverage and exposing metadata conflicts. Focused regression suites pass 154 tests;
+  the PyUtil change is tracked separately from this Wintap PR.
 - Frozen Ubuntu arm64 source: **271/271 native tests**, **10/10 diagnostic Python fixtures**.
 - Ubuntu arm64 apt/systemd installation, sensor/pidstat stop/restart and output readback
   completed on a disposable target.
