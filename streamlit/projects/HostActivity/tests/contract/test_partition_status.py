@@ -43,7 +43,7 @@ class PartitionStatusTests(unittest.TestCase):
         chart = render.call_args.args[0].to_dict(validate=True)
         self.assertEqual(chart["encoding"]["x"]["type"], "nominal")
         self.assertEqual(chart["encoding"]["x"]["sort"], [day.isoformat() for day in days])
-        self.assertTrue(render.call_args.kwargs["use_container_width"])
+        self.assertEqual(render.call_args.kwargs["width"], "stretch")
 
     def test_full_compacted_day_reaches_one(self):
         cell = PartitionCell("raw_process", dt.date(2026, 11, 1), 24, 0, 0)

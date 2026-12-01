@@ -1,10 +1,49 @@
 # Recent Host Activity dashboard
 
-Standalone, manually refreshed Streamlit view of S3 `raw_sensor` object metadata
-and, optionally, raw Parquet row counts. The default metadata view reads object
-keys and sizes only; it does not open Parquet contents. The optional row-count
-view uses an in-memory DuckDB connection. Neither mode requires DBT, a
-materialized database, or another Analytics app.
+Standalone, manually refreshed Streamlit views over S3 `raw_sensor` data. The
+default metadata view reads object keys and sizes only; it does not open Parquet
+contents. Optional row-count and host-inventory views read Parquet through an
+in-memory DuckDB connection. None requires DBT, a materialized database, or
+another Analytics app.
+
+The **Host inventory** view shows the latest sampled `raw_host` record per
+hostname. For the selected UTC range it reads the first and last N `hourPK`
+partitions (N defaults to 5 and can be set from 1 to 10), then groups hosts by
+OS/OS version, reported Wintap version, and ETL version. The reported Wintap
+version is not a verified build or source-tag identity: the sensor's assembly
+version is frozen across the 7.0 line. See
+`wiki/todo/sensor-data-schema-versioning.md`. It is a quick point-in-time-ish
+version overview, not a complete inventory of the range. Selecting one host shows a
+concise subset of hardware metadata and startup-capability status; the full
+receipt and detailed feature/configuration values are not displayed. Inventory
+reads are capped at 10,000 source files and fail without showing partial results
+if the cap is exceeded.
+
+The same view includes a full outer join table of EC2 instances and sampled
+sensor hosts after the existing OS/version summary. It includes running and
+stopped instances, shows **Matched**, **EC2 only**, **Sensor only**, and
+**Ambiguous** states, and uses exact normalized hostname aliases before a
+short-hostname fallback. EC2-only rows are possible instrumentation/reporting
+gaps, not proof of a sensor failure. Sensor-only rows may be stale or outside
+the EC2 account/region. EC2 listing uses the configured `AWS_PROFILE` and
+`AWS_REGION`/`AWS_DEFAULT_REGION`; without an explicit region, boto3's normal
+profile/config default is used. The table includes the resolved EC2 region.
+The table leads with status, sensor event UTC, and EC2 state, followed by
+`Hostname`, `EC2 Name`, and `Sensor Name`; alternate name columns are blank when
+their normalized value is equivalent to the primary hostname. AWS region and
+instance ID are last.
+
+For an instance whose `raw_sensor/` data is intentionally stored outside the
+configured dataset prefix, set the EC2 tag `WintapDataPrefix` to the **relative
+prefix within the same configured S3 bucket** (no `s3://`, bucket name, leading
+slash, or a `raw_sensor/` suffix; a trailing slash is accepted). The app appends `/raw_sensor/` and reads the same
+sampled hours beneath that prefix. The tag cannot select another bucket or an
+arbitrary URI. Leave it absent for the normal configured dataset. All roots
+share a 10,000-file fail-closed limit, with a separate bound on distinct roots
+and EC2 instance count. Results show
+whether each sensor row came from the configured dataset or an EC2 prefix
+override. An explicit prefix narrows matching to EC2 instances using that same
+resolved data root.
 
 Activity is always **Live diagnostic — uncoordinated**. Reads can overlap
 compaction/entity publication and observe partial, duplicated or mixed-generation
@@ -88,6 +127,18 @@ producer normally publishes the export with mode `0600`.
   and observed-hour counts. The view performs bounded S3 `ListObjectsV2`
   prefix/delimiter requests only; it does not read Parquet or claim migration
   completeness. A Live diagnostic warning remains visible.
+  - **Host inventory** reads `raw_host` Parquet rows on explicit refresh, samples
+  the first and last N UTC `hourPK` partitions intersecting the selected range,
+  chooses the latest sampled `EventTime` per nonblank hostname (breaking
+  timestamp ties with `ReceiveTime`), and groups by OS, OS version, Wintap
+  version, and ETL version. N defaults to 5 and is configurable from 1 to 10.
+  Its concise per-host view includes architecture, processor count, latest host
+  event time, and a selected subset of runtime receipt platform/schema/phase and
+  per-sensor status/tier. It does not render arbitrary receipt feature values,
+  settings, capture IDs, kernel/OS release details, or history. Legacy or
+  malformed/missing receipts are labeled unavailable. S3 listing is confined to
+  the sampled `dayPK/hourPK` prefixes, uses parallel requests, and has a
+  10,000-file fail-closed cap.
 
 Advisory status is never permission to read, complete, delete, repair or reopen.
 Its pins identify only the status source; Activity keeps its separately configured
@@ -105,11 +156,13 @@ live jobs and optional coordinated refresh are not yet implemented or qualified.
   All-family (or one-family) metadata mode groups per-host file counts and S3
   object sizes over time and shows a per-host summary. Both metrics have their
   own collect-time chart. It does not read Parquet data.
-- Filenames use `hostname+event_type+FILETIME.parquet`; the Win32 FILETIME in
-  the filename is treated as collect time, not S3 upload/`LastModified` time.
-  The same capture time determines `dayPK`/`hourPK`, and the filename timestamp
-  is filtered to the exact rolling 12-hour interval. Malformed filenames are
-  counted and reported but excluded from host/time totals.
+- Filenames normally use `hostname+event_type+timestamp.parquet`; the timestamp
+  is treated as collect time, not S3 upload/`LastModified` time. Other families
+  use Win32 FILETIME. Pidstat uses Unix epoch seconds and may append
+  `-<current-epoch>-<pid>` after the leading window-start epoch on filename
+  collisions. The capture time determines `dayPK`/`hourPK`, and the filename
+  timestamp is filtered to the exact rolling 12-hour interval. Malformed
+  filenames are counted and reported but excluded from host/time totals.
 - **Raw Parquet rows** remains available as a separate, slower query mode. It
   requires selecting one family, inspects schemas, and applies row-level event
   time filtering. It reports physical source-row counts, not logical-event totals.
@@ -139,7 +192,10 @@ live jobs and optional coordinated refresh are not yet implemented or qualified.
   `FirstSeen`/`LastSeen` FILETIME, and connection increments prefer
   `FirstSeenMs`/`LastSeenMs` FILETIME. Native timestamps and ISO strings are
   normalized to UTC-naive values; unknown numeric encodings are not guessed.
-  The selected snapshot shows its timestamp fields and encoding priority.
+  For `pidstat`, numeric timestamps are detected per row by scale: Unix epoch
+  seconds or Win32 FILETIME (including numeric strings); ISO strings and native
+  timestamps remain supported. The selected snapshot shows its timestamp fields
+  and encoding priority.
   `Computer` is accepted as a hostname alias alongside `Hostname`/
   `ComputerName`. Unsupported families are listed with a reason.
 - The initial bucket is five minutes. It widens to bound host/bucket chart

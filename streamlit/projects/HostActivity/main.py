@@ -3,12 +3,26 @@ from __future__ import annotations
 
 import datetime as dt
 import time
+from dataclasses import replace
 
 import altair as alt
 import pandas as pd
 import streamlit as st
 
 from file_metadata import aggregate_file_metadata
+from host_inventory import (
+    _sampled_hours,
+    discover_host_inventory_files,
+    format_host_event_time,
+    host_os_label,
+    full_outer_join_hosts,
+    load_ec2_instances,
+    load_latest_hosts,
+    MAX_HOST_INVENTORY_FILES,
+    MAX_HOST_INVENTORY_ROOTS,
+    open_ec2_client,
+    summarize_runtime_receipt,
+)
 from partition_status import discover_partition_status
 from queries import EVENT_LABELS, aggregate_family, inspect_family
 from s3_source import (
@@ -117,7 +131,7 @@ def _render_partition_chart(cells, event_types, days):
         )
         .properties(height=max(180, len(event_types) * 28), width=max(720, len(days) * 22))
     )
-    st.altair_chart(chart, use_container_width=True)
+    st.altair_chart(chart, width="stretch")
 
 
 def _render_partition_view(settings):
@@ -139,7 +153,7 @@ def _render_partition_view(settings):
         start = dt.datetime.combine(start_day, dt.time.min, tzinfo=UTC)
         end = dt.datetime.combine(end_day + dt.timedelta(days=1), dt.time.min, tzinfo=UTC)
         range_key = f"{start.isoformat()}/{end.isoformat()}"
-        refresh = st.button("Refresh partition overview", type="primary", use_container_width=True)
+        refresh = st.button("Refresh partition overview", type="primary", width="stretch")
 
     if refresh:
         refresh_started = time.perf_counter()
@@ -191,6 +205,314 @@ def _render_partition_view(settings):
         "Color is compacted hours / 24. Raw-only hours count as 0%; compacted/raw overlap counts as compacted "
         "and is shown in the tooltip. Blank cells have no raw or compacted hour present."
     )
+
+
+def _render_host_inventory(settings):
+    st.subheader("Latest host inventory")
+    st.caption(
+        "A quick point-in-time-ish version overview from raw_host. For the selected UTC range, "
+        "the refresh reads the first and last N hourPK partitions (overlap is de-duplicated), "
+        "then keeps one latest record per hostname. It is sampled, not a complete range inventory."
+    )
+    st.warning(
+        "Wintap version is the value currently reported in raw_host, not a verified build or source-tag identity. "
+        "The sensor assembly version is frozen across the 7.0 line; see the sensor-versioning TODO."
+    )
+    if settings is None:
+        st.info("Configure the raw_sensor dataset and AWS access before refreshing host inventory.")
+        return
+    with st.sidebar:
+        st.subheader("Host inventory range")
+        range_mode = st.radio(
+            "Time range",
+            ("Last 12 hours", "Custom dayPK/hourPK range"),
+            key="host_inventory_range_mode",
+        )
+        now = dt.datetime.now(UTC)
+        range_values = {}
+        if range_mode == "Custom dayPK/hourPK range":
+            hour_options = tuple(f"{hour:02d}" for hour in range(24))
+            default_end_hour = now.replace(minute=0, second=0, microsecond=0)
+            default_start_hour = default_end_hour - dt.timedelta(hours=11)
+            range_values["start_day"] = st.date_input(
+                "First dayPK (UTC)", value=default_start_hour.date(),
+                min_value=dt.date.min, max_value=dt.date.max,
+                key="host_inventory_start_day",
+            )
+            range_values["start_hour"] = st.selectbox(
+                "First hourPK (UTC)", hour_options, index=default_start_hour.hour,
+                key="host_inventory_start_hour",
+            )
+            range_values["end_day"] = st.date_input(
+                "Last dayPK (UTC)", value=default_end_hour.date(),
+                min_value=dt.date.min, max_value=dt.date.max,
+                key="host_inventory_end_day",
+            )
+            range_values["end_hour"] = st.selectbox(
+                "Last hourPK (UTC)", hour_options, index=default_end_hour.hour,
+                key="host_inventory_end_hour",
+            )
+        sample_hours = st.number_input(
+            "Hour partitions per edge", min_value=1, max_value=10, value=5, step=1,
+            key="host_inventory_sample_hours",
+            help="Sample this many hourPK partitions from the start and end of the selected range.",
+        )
+        range_error = None
+        try:
+            start, end = _window_bounds(range_mode, now=now, **range_values)
+            if end - start > dt.timedelta(days=366):
+                raise ValueError("Host inventory ranges are limited to 366 days")
+            range_key = (
+                f"{range_mode}/{sample_hours}"
+                if range_mode == "Last 12 hours"
+                else f"{range_mode}/{start.isoformat()}/{end.isoformat()}/{sample_hours}"
+            )
+            sampled_hours = _sampled_hours(start, end, int(sample_hours))
+        except (TypeError, ValueError) as exc:
+            start = end = None
+            range_key = None
+            sampled_hours = ()
+            range_error = str(exc)
+        if range_error:
+            st.error(range_error)
+        else:
+            st.caption(
+                f"Samples {len(sampled_hours)} of {int((end - start).total_seconds() // 3600)} UTC hour partitions; "
+                "first and last edges, with overlap removed."
+            )
+    refresh = st.button(
+        "Refresh host inventory", type="primary", width="stretch",
+        key="refresh_host_inventory", disabled=range_error is not None,
+    )
+    if refresh:
+        status = st.status("Refreshing host inventory", expanded=True)
+        con = None
+        client = None
+        ec2_client = None
+        owned_connections = []
+        try:
+            status.write("Listing EC2 instances across their configured and tagged data prefixes…")
+            ec2_client = open_ec2_client(settings)
+            instances = load_ec2_instances(ec2_client, settings)
+            ec2_client.close()
+            ec2_client = None
+            roots = tuple(dict.fromkeys((
+                settings.raw_sensor_root.rstrip("/"),
+                *(instance["RawSensorRoot"] for instance in instances),
+            )))
+            if len(roots) > MAX_HOST_INVENTORY_ROOTS:
+                raise ValueError(
+                    f"EC2 inventory refers to more than {MAX_HOST_INVENTORY_ROOTS} distinct sensor data prefixes; "
+                    "no partial inventory was shown."
+                )
+            client = open_metadata_client(settings)
+            paths_by_root = {}
+            for root in roots:
+                source_settings = replace(settings, raw_sensor_root=root)
+                status.write(f"Listing raw_host files in {len(sampled_hours)} sampled hourPK partitions…")
+                paths_by_root[root] = discover_host_inventory_files(
+                    client, source_settings, start, end,
+                    sample_hours=int(sample_hours),
+                    max_files=max(1, MAX_HOST_INVENTORY_FILES - sum(len(p) for p in paths_by_root.values())),
+                )
+                if sum(len(paths) for paths in paths_by_root.values()) > MAX_HOST_INVENTORY_FILES:
+                    raise ValueError("Host inventory file limit exceeded across all data prefixes; no partial results were shown.")
+            client.close()
+            client = None
+            total_files = sum(len(paths) for paths in paths_by_root.values())
+            raw_hosts_by_root = {}
+            for root, paths in paths_by_root.items():
+                if not paths:
+                    raw_hosts_by_root[root] = ()
+                    continue
+                status.write(f"Selecting latest host rows from {len(paths):,} files under a configured data prefix…")
+                source_settings = replace(settings, raw_sensor_root=root)
+                source_connection = open_connection(source_settings)
+                owned_connections.append(source_connection)
+                try:
+                    raw_hosts_by_root[root] = load_latest_hosts(source_connection, paths)
+                finally:
+                    source_connection.close()
+            hosts_by_name_and_root = {}
+            for root, raw_hosts in raw_hosts_by_root.items():
+                for host in raw_hosts:
+                    safe_host = {
+                        key: value for key, value in host.items()
+                        if key != "RuntimeCapabilitiesJson"
+                    } | {
+                        "RuntimeCapabilitiesSummary": summarize_runtime_receipt(host.get("RuntimeCapabilitiesJson")),
+                        "SensorDataSource": "EC2 prefix override" if root != settings.raw_sensor_root.rstrip("/") else "Configured dataset",
+                        "SensorDataRoot": root,
+                    }
+                    key = (str(host.get("Hostname") or "").strip().casefold(), root)
+                    current = hosts_by_name_and_root.get(key)
+                    if current is None or (host.get("EventTime") or 0, host.get("ReceiveTime") or 0) > (
+                        current.get("EventTime") or 0, current.get("ReceiveTime") or 0
+                    ):
+                        hosts_by_name_and_root[key] = safe_host
+            hosts = tuple(hosts_by_name_and_root.values())
+            joined_rows = full_outer_join_hosts(instances, hosts)
+            st.session_state["host_inventory_snapshot"] = {
+                "settings_fingerprint": settings.fingerprint,
+                "range_key": range_key,
+                "start": start.isoformat(),
+                "end": end.isoformat(),
+                "sampled_hours": tuple(hour.isoformat() for hour in sampled_hours),
+                "sample_hours": int(sample_hours),
+                "source_files": total_files,
+                "hosts": hosts,
+                "instances": instances,
+                "joined_rows": joined_rows,
+                "data_roots": roots,
+                "elapsed_seconds": 0,
+                "error": None,
+            }
+            status.update(label="Host inventory ready", state="complete", expanded=False)
+        except (RuntimeError, ValueError) as exc:
+            st.session_state.pop("host_inventory_snapshot", None)
+            status.update(label="Host inventory unavailable", state="error", expanded=False)
+            st.error(str(exc))
+        except Exception:
+            st.session_state.pop("host_inventory_snapshot", None)
+            status.update(label="Host inventory unavailable", state="error", expanded=False)
+            st.error("Host inventory refresh failed; no partial results were shown.")
+        finally:
+            if ec2_client is not None:
+                try:
+                    ec2_client.close()
+                except Exception:
+                    st.warning("EC2 inventory client did not close cleanly.")
+            if client is not None:
+                try:
+                    client.close()
+                except Exception:
+                    st.warning("S3 inventory listing client did not close cleanly.")
+            for source_connection in owned_connections:
+                try:
+                    source_connection.close()
+                except Exception:
+                    st.warning("Host inventory was read, but DuckDB did not close cleanly.")
+            if con is not None:
+                try:
+                    con.close()
+                except Exception:
+                    st.warning("Host inventory was read, but DuckDB did not close cleanly.")
+
+    snapshot = st.session_state.get("host_inventory_snapshot")
+    if snapshot is None:
+        st.info("Click **Refresh host inventory** to load the latest raw_host record for each host.")
+        return
+    if snapshot.get("settings_fingerprint") != settings.fingerprint:
+        st.info("The source configuration changed. Refresh host inventory before viewing this snapshot.")
+        return
+    if snapshot.get("range_key") != range_key:
+        st.info("The selected time range or sample size changed. Refresh host inventory before viewing this snapshot.")
+        return
+
+    hosts = snapshot["hosts"]
+    sampled_labels = ", ".join(
+        dt.datetime.fromisoformat(value).strftime("%Y-%m-%d %H:00Z")
+        for value in snapshot["sampled_hours"]
+    )
+    st.caption(
+        f"{len(hosts):,} hosts · {snapshot['source_files']:,} sampled raw_host files · "
+        f"{len(snapshot['sampled_hours'])} hourPKs: {sampled_labels}"
+    )
+    if not hosts:
+        st.info("No sensor host records were found in the configured or EC2-tagged raw_host sources.")
+    else:
+        grouped = {}
+        for host in hosts:
+            key = (
+                host_os_label(host.get("OS"), host["RuntimeCapabilitiesSummary"]),
+                host.get("OSVersion") or "(unknown)",
+                host.get("WintapVersion") or "(unknown)",
+                host.get("ETLVersion") or "(unknown)",
+            )
+            grouped[key] = grouped.get(key, 0) + 1
+        overview = pd.DataFrame([
+            {
+                "OS": os_name,
+                "OS version": os_version,
+                "Reported Wintap version": sensor_version,
+                "ETL version": etl_version,
+                "Hosts": count,
+            }
+            for (os_name, os_version, sensor_version, etl_version), count in sorted(grouped.items())
+        ])
+        st.dataframe(
+            overview,
+            hide_index=True,
+            alt="Latest sampled host counts grouped by operating system and reported Wintap and ETL versions",
+        )
+
+    joined = pd.DataFrame(snapshot.get("joined_rows", ()))
+    st.subheader("EC2 instances and sensor-reported hosts")
+    st.caption(
+        "Full outer join: EC2-only rows are possible instrumentation/reporting gaps, "
+        "sensor-only rows may be stale or outside EC2 scope, and ambiguous rows need name validation. "
+        "A sensor prefix override is a relative prefix within the configured bucket; raw_sensor/ is appended."
+    )
+    st.dataframe(
+        joined,
+        hide_index=True,
+        alt="All EC2 instances and sampled sensor hosts, including unmatched and ambiguous rows",
+    )
+
+    if not hosts:
+        return
+    host_options = {}
+    for index, host in enumerate(hosts):
+        hostname = str(host.get("Hostname") or "(unknown)")
+        source = str(host.get("SensorDataSource") or "Configured dataset")
+        prefix = str(host.get("SensorDataRoot") or "")
+        label = f"{hostname} · {source}"
+        if sum(
+            str(other.get("Hostname") or "(unknown)") == hostname
+            and str(other.get("SensorDataSource") or "Configured dataset") == source
+            for other in hosts
+        ) > 1:
+            label += f" · {prefix.rsplit('/', 1)[0].rsplit('/', 1)[-1] or index}"
+        while label in host_options:
+            label += f" · {index}"
+        host_options[label] = host
+    selected_label = st.selectbox(
+        "Host details", tuple(host_options), key="host_inventory_detail"
+    )
+    selected = host_options.get(selected_label)
+    if selected is None:
+        return
+    selected_name = str(selected.get("Hostname") or "(unknown)")
+    selected_os = host_os_label(selected.get("OS"), selected["RuntimeCapabilitiesSummary"])
+    st.text(
+        f"Host: {selected_name} · OS: {selected_os} "
+        f"{selected.get('OSVersion') or ''} · Reported Wintap: {selected.get('WintapVersion') or '(unknown)'} · "
+        f"ETL: {selected.get('ETLVersion') or '(unknown)'}"
+    )
+    st.text(
+        f"Architecture: {selected.get('Arch') or '(unknown)'} · "
+        f"Processors: {selected.get('ProcessorCount') if selected.get('ProcessorCount') is not None else '(unknown)'} · "
+        f"Latest host event: {format_host_event_time(selected.get('EventTime'))}"
+    )
+    receipt = selected["RuntimeCapabilitiesSummary"]
+    st.markdown("**Startup capability summary**")
+    if not receipt["available"]:
+        st.caption(receipt["reason"])
+    else:
+        st.caption(
+            f"{receipt.get('platform') or 'platform unknown'} / {receipt.get('architecture') or 'architecture unknown'} · "
+            f"schema {receipt.get('schema_version') or 'unknown'} · "
+            f"{receipt.get('instrumentation') or 'instrumentation unknown'} · "
+            f"{receipt.get('phase') or 'phase unknown'}"
+        )
+        counts = receipt["sensor_status_counts"]
+        if counts:
+            status_text = " · ".join(f"{status}: {count}" for status, count in sorted(counts.items()))
+            st.write("Sensor startup statuses — " + status_text)
+        if receipt["sensors"]:
+            st.text("; ".join(receipt["sensors"]))
+            if receipt["sensors_truncated"]:
+                st.caption(f"Showing the first {len(receipt['sensors'])} sensors only.")
 
 
 def _refresh(query_mode, event_type, start, end, range_mode, range_key):
@@ -378,7 +700,7 @@ def _chart(result, selected_hosts, normalized, log_scale):
         )
         .properties(height=420)
     )
-    st.altair_chart(chart, use_container_width=True)
+    st.altair_chart(chart, width="stretch")
 
 
 def _process_activity_chart(points, selected_hosts):
@@ -409,7 +731,7 @@ def _process_activity_chart(points, selected_hosts):
         )
         .properties(height=420)
     )
-    st.altair_chart(chart, use_container_width=True)
+    st.altair_chart(chart, width="stretch")
 
 
 def _metadata_chart(points, selected_hosts, metric):
@@ -442,7 +764,7 @@ def _metadata_chart(points, selected_hosts, metric):
         )
         .properties(height=420)
     )
-    st.altair_chart(chart, use_container_width=True)
+    st.altair_chart(chart, width="stretch")
 
 
 def _render_file_metadata(metadata, host_selector):
@@ -455,7 +777,8 @@ def _render_file_metadata(metadata, host_selector):
     if metadata["unparsed_files"]:
         st.warning(
             f"{metadata['unparsed_files']:,} listed objects ({metadata['unparsed_size_bytes']:,} bytes) "
-            "did not match hostname+event_type+FILETIME.parquet and are excluded from the time series."
+            "did not match a supported hostname+event_type+timestamp.parquet filename and are excluded "
+            "from the time series."
         )
     if metadata["outside_window_files"]:
         st.caption(
@@ -472,7 +795,8 @@ def _render_file_metadata(metadata, host_selector):
     host_names = [host["hostname"] for host in summary]
     selected_hosts = host_selector.multiselect("Hosts", host_names, default=host_names)
     st.caption(
-        f"Filename FILETIME is the collect-time basis; S3 LastModified/upload time is ignored. "
+        f"Filename capture timestamp is the collect-time basis; pidstat uses Unix seconds, other "
+        f"families use Win32 FILETIME; S3 LastModified/upload time is ignored. "
         f"Bucket width: {metadata['bucket_minutes']} minutes. Missing buckets for observed hosts are plotted as zero; this is not a completeness assertion. "
         "S3 object sizes are reported in MiB (1 MiB = 1,048,576 bytes)."
     )
@@ -486,7 +810,7 @@ def _render_file_metadata(metadata, host_selector):
         }
         for host in visible_summary
     ])
-    st.dataframe(summary_frame, hide_index=True, use_container_width=True)
+    st.dataframe(summary_frame, hide_index=True, alt="Host file counts, object sizes, and latest collect times")
     if not selected_hosts:
         st.info("Select one or more hosts to display a time series.")
     else:
@@ -502,7 +826,11 @@ def main():
     st.caption("S3 bronze raw_sensor • read-only • metadata mode lists object keys and sizes; it does not read Parquet contents")
 
     with st.sidebar:
-        view = st.selectbox("View", ("Activity", "Status", "Runs", "Partitions"))
+        view = st.selectbox(
+            "View",
+            ("Activity", "Host inventory", "Status", "Runs", "Partitions"),
+            key="host_activity_view",
+        )
     if view != "Activity":
         try:
             settings = load_settings()
@@ -510,7 +838,9 @@ def main():
             settings = None
         with st.sidebar:
             _render_environment_info(settings)
-        if view == "Partitions" and settings is not None:
+        if view == "Host inventory":
+            _render_host_inventory(settings)
+        elif view == "Partitions" and settings is not None:
             _render_partition_view(settings)
         else:
             render_status_view(view, st)
@@ -591,7 +921,7 @@ def main():
         refresh = st.button(
             refresh_label,
             type="primary",
-            use_container_width=True,
+            width="stretch",
             disabled=range_error is not None,
         )
         st.caption("Changing query/family/range selection does not access S3; click Refresh to load a new snapshot.")
@@ -648,7 +978,7 @@ def main():
     if query_mode == "File metadata":
         st.caption(
             f"S3 metadata listing: {snapshot['partition_count']} overlapping UTC day/hour partitions; "
-            "the filename FILETIME is then filtered to the exact selected interval."
+            "the family-specific filename capture time is then filtered to the exact selected interval."
         )
         if snapshot["file_count"] == 0:
             st.info("No Parquet objects were found for the selected family set in the relevant day/hour partitions.")

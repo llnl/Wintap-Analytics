@@ -49,6 +49,15 @@ def _filetime_datetime(value: str) -> dt.datetime:
         raise ValueError("Filename collect time is outside the supported datetime range") from None
 
 
+def _unix_seconds_datetime(value: str) -> dt.datetime:
+    if not value.isascii() or not value.isdecimal():
+        raise ValueError("Filename collect time must be a nonnegative Unix-seconds integer")
+    try:
+        return dt.datetime.fromtimestamp(int(value), tz=UTC)
+    except (OverflowError, OSError, ValueError):
+        raise ValueError("Filename collect time is outside the supported datetime range") from None
+
+
 def _canonical_event_type(value: str) -> str:
     normalized = value.strip().lower()
     if "tcp" in normalized or "udp" in normalized:
@@ -64,7 +73,7 @@ def _canonical_event_type(value: str) -> str:
 
 
 def parse_file_metadata(obj: S3ObjectMetadata) -> ParsedFileMetadata | None:
-    """Parse ``hostname+event_type+filetime.parquet`` without opening the object."""
+    """Parse supported host/family capture-time names without opening the object."""
     filename = PurePosixPath(obj.key).name
     if not filename.lower().endswith(".parquet"):
         return None
@@ -72,15 +81,29 @@ def parse_file_metadata(obj: S3ObjectMetadata) -> ParsedFileMetadata | None:
     parts = stem.split("+")
     if len(parts) != 3:
         return None
-    hostname, filename_event_type, filetime = parts
+    hostname, filename_event_type, timestamp_suffix = parts
     if not hostname.strip() or not filename_event_type.strip():
         return None
     if _canonical_event_type(filename_event_type) != obj.event_type:
         return None
-    try:
-        collect_time = _filetime_datetime(filetime)
-    except ValueError:
-        return None
+    if obj.event_type == "pidstat":
+        # pidstat uses Unix seconds in the normal name. On a filename collision,
+        # the collector appends -<current-epoch>-<pid>; the leading epoch remains
+        # the sample-window start and therefore the collect-time basis.
+        suffix_parts = timestamp_suffix.split("-")
+        if len(suffix_parts) not in {1, 3}:
+            return None
+        try:
+            collect_time = _unix_seconds_datetime(suffix_parts[0])
+        except ValueError:
+            return None
+        if len(suffix_parts) == 3 and any(not part.isascii() or not part.isdecimal() for part in suffix_parts[1:]):
+            return None
+    else:
+        try:
+            collect_time = _filetime_datetime(timestamp_suffix)
+        except ValueError:
+            return None
     return ParsedFileMetadata(
         hostname=hostname.strip(),
         event_type=obj.event_type,

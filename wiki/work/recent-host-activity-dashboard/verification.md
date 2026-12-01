@@ -6,8 +6,9 @@ grounded_by:
   - streamlit/projects/HostActivity/tests/contract/test_host_activity.py
   - streamlit/projects/HostActivity/README.md
   - streamlit/projects/HostActivity/main.py
+  - streamlit/projects/HostActivity/host_inventory.py
 policy: agent-editable
-last_validated: 2026-11-16
+last_validated: 2026-12-01
 repo_scope: Wintap-Analytics
 implementation_area: analytics
 event_domain: cross-domain
@@ -18,6 +19,61 @@ tags: [host-activity, verification, feature-work]
 ---
 
 # Verification: Recent Host Activity Dashboard
+
+## Latest-host inventory addition — 2026-12-01
+
+- EC2 join extension: synthetic tests cover all-instance-state extraction,
+  relative-prefix validation against the configured bucket, tagged-prefix
+  resolution with `raw_sensor/` appended, full outer-join preservation of both
+  unmatched sides, case/trailing-dot normalization, exact-match preference,
+  short-hostname fallback, ambiguous collisions, and preventing cross-prefix
+  joins. AppTest verifies the outer-join table appears immediately after the
+  existing summary. No AWS resources are modified by the app.
+- Join table column ordering now leads with status, sensor event time and EC2
+  state, groups the primary/alternate hostname values together (alternate values
+  are blank when equivalent to the primary), and places AWS region and instance
+  ID last. Synthetic join assertions cover ordering and alias suppression.
+- A bounded read-only live join with `AWS_PROFILE=acme` and the selected dataset
+  sampled 10 UTC edge-hour partitions across the configured dataset prefix and
+  one EC2-tagged data prefix. It listed 169 `raw_host` files in the configured
+  prefix and 5 in the tagged prefix, yielding 22 latest sensor hosts. The EC2
+  describe pass returned 26 instances across all states. The full outer join
+  yielded 22 uniquely matched rows (20 exact normalized matches and 2
+  short-hostname fallbacks), 4 EC2-only rows, no sensor-only rows, and no
+  ambiguous rows. Identifiers, tag value, bucket/prefix values, and per-host data
+  were withheld. This is a sampled recent view, not completeness or
+  instrumentation-health proof.
+- The app's EC2 client inherits the configured profile and region. No explicit
+  region setting was configured for the live pass, so boto3 used its normal
+  profile/config-chain default; the table now displays the resolved EC2 region.
+- The locked app-scoped command
+  `uv run --locked --offline --no-sync python -m unittest discover -s tests -t . -p 'test_*.py' -v`
+  passes **74 tests**. New synthetic checks cover latest-per-host ordering and
+  ReceiveTime tie-breaks, first/last UTC hour sampling and bounded source listing,
+  redacted receipt summaries, Unix-second EventTime formatting, and Host inventory AppTest
+  render/refresh path. No live S3 query was used by the suite.
+- Earlier read-only full-day schema/aggregate inspection of the operator-selected
+  dataset found 1,427 `raw_host` parquet paths and 20 latest-per-host rows: 13
+  Linux and 7 Windows. A follow-up with the new default edge sampler read 15
+  files from the first/last five hours of one UTC day and returned 3 latest host
+  rows. The sample is demonstrably quicker/smaller but not a complete day
+  inventory. Raw identifiers and per-host version/receipt values are intentionally
+  not recorded here.
+- `raw_host.EventTime` was confirmed by the Wintap serializer to be Unix seconds;
+  the UI formats it as UTC. The inventory's latest row ordering uses that field,
+  then `ReceiveTime` when tied.
+- Human clarification: the current `raw_host.WintapVersion` is not being updated
+  with sensor builds; it reflects assembly version, which is frozen across the 7.0
+  line. The inventory labels it as a reported value and warns that it is not
+  verified build/source-tag drift. Robust identity work is tracked in
+  [[wiki/todo/sensor-data-schema-versioning]]; no frozen sensor code was changed.
+- Live dashboard exercise exposed high listing latency from a recursive full-history
+  glob. Inventory listing is now confined to the first and last N UTC hour
+  partitions in the selected range (default N=5, adjustable 1–10), and those
+  selected prefixes are listed in parallel; Parquet reads remain in DuckDB only
+  after object listing completes.
+- `git diff --check` passed. AppTest emits benign missing `ScriptRunContext`
+  warnings when Streamlit is invoked in bare mode.
 
 **Test-location update, November 22:** current modules are under
 `streamlit/projects/HostActivity/tests/contract/`. The historical results below

@@ -3,6 +3,61 @@
 Append-only. Format: `## [YYYY-MM-DD] operation | description`
 Query: `grep "^## \[" log.md | tail -10`
 
+## [2026-12-01] code/verification | HostActivity latest-host inventory view
+
+Added manually refreshed Host inventory navigation over latest `raw_host` rows:
+an OS/OS-version/Wintap-version/ETL-version host-count overview and concise
+selected-host metadata/startup-receipt status. Receipt display is allowlisted and
+bounded; full feature/config data and host values were not persisted. A live
+read-only schema/aggregate check confirmed 20 latest hosts (13 Linux and 7
+Windows) in the operator-selected dataset; raw identifiers and version values
+were withheld from this log. AppTest covers the view using synthetic Parquet.
+Live dashboard exercise showed full-history listing was too slow, so discovery
+now samples the first and last N (default 5, adjustable 1–10) intersecting
+`hourPK` partitions in the selected time range, lists only those prefixes in
+parallel, and retains a 10,000-file fail-closed cap. Added offline tests and
+launch/view documentation.
+<!-- GROUND_TRUTH: streamlit/projects/HostActivity/host_inventory.py; streamlit/projects/HostActivity/main.py §_render_host_inventory; streamlit/projects/HostActivity/tests/contract/test_host_activity.py -->
+
+## [2026-12-01] todo | Build/source/feed sensor version identity
+
+Updated the existing sensor-versioning intake after the human clarified the
+currently emitted sensor version is not being updated and sensor code is frozen.
+Source evidence shows `raw_host.WintapVersion` comes from assembly version, which
+is intentionally fixed across the 7.0 line; release tag/build and source revision
+are separate identities. The TODO now tracks tying build metadata, immutable
+source tags/commits, and Wintap/Lintap host-feed values together, distinctly from
+DBT data-contract/S3 compatibility versioning. No code was changed; the TODO does
+not authorize sensor changes. Dashboard documentation now cautions that its
+reported WintapVersion grouping is not build/tag drift evidence.
+<!-- HUMAN-REQUESTED: conversation 2026-12-01. GROUND_TRUTH: ../wintap/Directory.Build.props §VERSIONING; ../wintap/.github/workflows/release.yml §Version from tag; ../wintap/wintap/core/etl/extract/HostSerializer.cs §GetSendableHost -->
+
+## [2026-12-01] code/verification | EC2 and sensor host inventory join
+
+Extended Host inventory with a read-only EC2 describe pass and a full outer join
+table directly below the existing OS/version summary. All EC2 states and both
+unmatched populations are retained; normalized exact matching precedes a
+short-hostname fallback, and collisions are marked ambiguous. Optional
+`WintapDataPrefix` instance tags select only a relative prefix inside the
+configured bucket; the app appends `raw_sensor/`, samples the same UTC edge hours,
+and scopes matching to that resolved prefix. Added synthetic API, join, security
+boundary, and UI coverage. The table includes resolved EC2 region so account/region
+scope is inspectable. Bounded read-only validation with `AWS_PROFILE=acme`
+found 26 EC2 instances and 22 latest sampled sensor hosts; the outer join had
+22 matched rows and 4 EC2-only rows, with no sensor-only or ambiguous rows.
+Observed matches included 20 exact and 2 short-hostname matches. No host/instance
+identifiers or tag/prefix values are retained. AWS tags/resources were not changed.
+<!-- GROUND_TRUTH: streamlit/projects/HostActivity/host_inventory.py; streamlit/projects/HostActivity/main.py §_render_host_inventory; streamlit/projects/HostActivity/tests/contract/test_host_activity.py -->
+
+## [2026-12-01] UI | Host inventory join table columns
+
+Reordered the EC2/sensor join table to lead with status, sensor event UTC, and
+EC2 state; grouped primary `Hostname` with `EC2 Name` and `Sensor Name`; and
+placed AWS region and instance ID last. Redundant alternate hostnames are blank
+when their normalized values equal the primary. The locked offline suite passes
+74 tests, including column order and alias-suppression assertions.
+<!-- GROUND_TRUTH: streamlit/projects/HostActivity/host_inventory.py §_joined_host_row; streamlit/projects/HostActivity/tests/contract/test_host_activity.py -->
+
 ## [2026-12-01] todo | Sensor data-contract version and versioned S3 path
 
 Added a P3 design intake for a Wintap/Lintap data compatibility version that
@@ -11,6 +66,21 @@ the S3 data path to support staged mixed-version fleet rollout. Recorded open
 questions for version semantics, path compatibility, DBT coexistence, and migration
 of existing data. No source, schema, DBT, or S3 data changed.
 <!-- HUMAN-REQUESTED: conversation 2026-12-01. -->
+
+## [2026-12-01] code/verification | HostActivity detects pidstat timestamp scale
+
+HostActivity now interprets pidstat numeric timestamps per row as Unix epoch
+seconds or Win32 FILETIME, supporting numeric strings alongside native and ISO
+timestamps. Added synthetic coverage for both encodings and exact-window filtering.
+<!-- GROUND_TRUTH: streamlit/projects/HostActivity/queries.py §_pidstat_timestamp_projection; streamlit/projects/HostActivity/tests/contract/test_host_activity.py -->
+
+## [2026-12-01] code/verification | HostActivity parses pidstat epoch filenames
+
+Metadata mode now reads pidstat filename timestamps as Unix seconds and accepts
+the collector's collision suffix, using the leading window-start epoch for
+collect-time filtering. Updated the warning/UI copy and documentation; synthetic
+coverage verifies normal and suffixed filenames aggregate in the selected window.
+<!-- GROUND_TRUTH: streamlit/projects/HostActivity/file_metadata.py §parse_file_metadata; ../Lintap/pidstat-collector.py §build_destination_file; streamlit/projects/HostActivity/tests/contract/test_host_activity.py -->
 
 ---
 

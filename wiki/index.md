@@ -244,7 +244,10 @@ view counts distinct Start-event process names per normalized user and host in
 fixed 15-minute UTC buckets after small deny-lists; it is not session detection
 and renders a one-host user/time heatmap. It is a barely acceptable temporary
 proxy; [[wiki/todo/linux-interactive-session-feed]] tracks a real Linux
-session/logon feed. The suite now passes 59 offline tests.
+session/logon feed. The suite now passes 74 offline tests. Host inventory samples
+the first/last UTC hour partitions; its reported Wintap version is not verified
+build/tag identity while the sensor assembly version remains frozen. See
+[[wiki/todo/sensor-data-schema-versioning]].
 Pinned local v1 Status/raw-intent Runs need no ledger/lock/SDK/data reads;
 Partitions now provides a read-only 42-complete-day raw/compacted hourly
 presence heatmap with a full-24-hour compaction denominator and overlap details.
@@ -439,9 +442,11 @@ patch and host-bound agent state: [[wiki/work/host-process-identity-patch/verifi
 
 Priority finding intake queue: [[wiki/todo/index]] — tracks emerging bugs,
 data-quality issues, and enhancements before promotion into a full deep-dive
-feature folder. The new P3 [[wiki/todo/sensor-data-schema-versioning]] tracks a
-shared Wintap/Lintap data-contract version and versioned S3 layout for staged fleet
-rollouts. The P1 [[wiki/todo/s3-upload-binding-forbidden]] tracks stale
+feature folder. The provisional P2 [[wiki/todo/sensor-data-schema-versioning]]
+tracks tying build identity, immutable source tag/commit, and the emitted
+Wintap/Lintap host-feed version together, while keeping data-contract/S3
+compatibility distinct. Sensor code is frozen; the TODO is not implementation authorization. The P1
+[[wiki/todo/s3-upload-binding-forbidden]] tracks stale
 S3 bindings that retry a denied exact key after a 403; see
 [[wiki/workflow/s3-upload-troubleshooting]] for safe operator triage and recovery.
 Current P1 items include [[wiki/todo/linux-process-name-exe-fallback]],

@@ -80,11 +80,24 @@ references.
     that zero-filled results are not completeness evidence.
 14. [x] Add concise chart hover details with UTC bucket time, host, and only the
      selected metric; test metadata, raw-row, and normalized chart specifications.
-15. [x] Add the explicitly experimental `raw_process` process-diversity metric:
+ 15. [x] Add the explicitly experimental `raw_process` process-diversity metric:
      Start events only, distinct normalized process names per user/host, fixed
      15-minute UTC buckets, small documented system/user and process deny-lists,
      SQL-generated user-by-time heatmap output, preserved raw-row chart behavior,
-     and heatmap availability when the raw-row budget is exceeded.
+      and heatmap availability when the raw-row budget is exceeded.
+16. [x] Add a manually refreshed latest-`raw_host` inventory grouped by OS,
+      OS version, Wintap version, and ETL version; include a concise selected-host
+      summary with bounded/allowlisted runtime receipt fields and a 10,000-file
+      fail-closed scan limit over the first and last N (default 5, adjustable
+       1–10) `hourPK` partitions in the selected time range. Verify latest-record/
+       tie-break behavior, Unix-second host event time, receipt redaction, and
+       AppTest rendering with synthetic data.
+17. [x] Add an EC2 inventory full outer join beneath the existing host summary,
+       including all instance states, explicit exact/short/ambiguous name match
+       statuses, and sensor-only/EC2-only rows. Honor optional `WintapDataPrefix`
+       tags only as relative prefixes within the configured bucket, read the
+       matching sampled hours, and verify prefix validation, source scoping, and
+       synthetic table rendering. Surface the resolved EC2 region in the table.
 
 ## Files Likely To Change
 
@@ -164,4 +177,13 @@ required.
   aggregate cell counts only, has a separate 20,000-cell budget, remains
   available above the raw-row cap, and is labeled as a likely-user-activity
   heuristic rather than session detection.
-- [x] Verification, index, canonical usage docs, and operation log are updated.
+- [x] Latest-host inventory with version-grouped overview and concise receipt
+  detail is implemented; offline query, file-bound, timestamp, receipt and
+  AppTest UI regressions pass (2026-12-01). A bounded read-only source check found
+   20 latest host rows; identifiers and per-host values were not retained.
+- [x] EC2/sensor inventory performs a full outer join after the existing summary;
+  every EC2 state remains visible, unmatched populations are retained, and
+  ambiguous matches are explicit. `WintapDataPrefix` is constrained to a
+  relative path in the configured bucket and appends `raw_sensor/`; offline join,
+  prefix-validation, source-scope, and AppTest checks pass.
+- [x] Verification, canonical usage docs, and operation log are updated.
