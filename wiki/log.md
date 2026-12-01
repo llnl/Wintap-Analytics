@@ -3,6 +3,15 @@
 Append-only. Format: `## [YYYY-MM-DD] operation | description`
 Query: `grep "^## \[" log.md | tail -10`
 
+## [2026-12-01] todo | Sensor data-contract version and versioned S3 path
+
+Added a P3 design intake for a Wintap/Lintap data compatibility version that
+changes when sensor schema/content changes require DBT updates, and is encoded in
+the S3 data path to support staged mixed-version fleet rollout. Recorded open
+questions for version semantics, path compatibility, DBT coexistence, and migration
+of existing data. No source, schema, DBT, or S3 data changed.
+<!-- HUMAN-REQUESTED: conversation 2026-12-01. -->
+
 ---
 
 ## [2026-12-01] todo/docs | S3 upload binding forbidden recovery

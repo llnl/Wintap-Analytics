@@ -439,7 +439,9 @@ patch and host-bound agent state: [[wiki/work/host-process-identity-patch/verifi
 
 Priority finding intake queue: [[wiki/todo/index]] — tracks emerging bugs,
 data-quality issues, and enhancements before promotion into a full deep-dive
-feature folder. The new P1 [[wiki/todo/s3-upload-binding-forbidden]] tracks stale
+feature folder. The new P3 [[wiki/todo/sensor-data-schema-versioning]] tracks a
+shared Wintap/Lintap data-contract version and versioned S3 layout for staged fleet
+rollouts. The P1 [[wiki/todo/s3-upload-binding-forbidden]] tracks stale
 S3 bindings that retry a denied exact key after a 403; see
 [[wiki/workflow/s3-upload-troubleshooting]] for safe operator triage and recovery.
 Current P1 items include [[wiki/todo/linux-process-name-exe-fallback]],
