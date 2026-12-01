@@ -411,6 +411,7 @@ patch and host-bound agent state: [[wiki/work/host-process-identity-patch/verifi
 | [[wiki/workflow/process-ancestry-completeness-qa]] | medium | First-round DBT terminal/context QA implemented; broader root fraction, concentration/K95 and independent validity-audit guidance remains separate. |
 | [[wiki/workflow/lintap-dev-field-workflow]] | high | The Lintap dev/field split: field-host clones are read-only by policy (reviews transcribed dev-side), diagnostics bundles must be self-sufficient, deploys pull and rebuild tracers on-host, pushes require the human's credentials, and agent memory must mirror into the wiki. |
 | [[wiki/workflow/rhel8-rpm-build-prerequisites]] | high | Preflight and software prerequisites for a native RHEL 8 x86_64 Lintap RPM build, including stable .NET 10 SDK selection and the current BTF/CO-RE limitation. |
+| [[wiki/workflow/s3-upload-troubleshooting]] | high | Operator guidance for stale S3 upload sidecars, 403/Forbidden binding checks, preserving queued parquet, and evidence-based recovery without assuming 403 means object absence. |
 ## Repo
 
 | Page | Confidence | Summary |
@@ -438,7 +439,10 @@ patch and host-bound agent state: [[wiki/work/host-process-identity-patch/verifi
 
 Priority finding intake queue: [[wiki/todo/index]] — tracks emerging bugs,
 data-quality issues, and enhancements before promotion into a full deep-dive
-feature folder. Current P1 items include [[wiki/todo/linux-process-name-exe-fallback]],
+feature folder. The new P1 [[wiki/todo/s3-upload-binding-forbidden]] tracks stale
+S3 bindings that retry a denied exact key after a 403; see
+[[wiki/workflow/s3-upload-troubleshooting]] for safe operator triage and recovery.
+Current P1 items include [[wiki/todo/linux-process-name-exe-fallback]],
 whose source repair is accepted while historical data lineage remains open;
 [[wiki/todo/linux-process-executable-attribution]], where source rows now preserve
 attempt-versus-success semantics and path-evidence origin but process-lifetime

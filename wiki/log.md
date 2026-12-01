@@ -5,6 +5,15 @@ Query: `grep "^## \[" log.md | tail -10`
 
 ---
 
+## [2026-12-01] todo/docs | S3 upload binding forbidden recovery
+
+Added a P1 intake for stale S3 bindings whose HEAD check returns 403 and therefore
+retry the recorded key, plus an operator troubleshooting workflow. The guide
+distinguishes forbidden from authoritative not-found, preserves queued parquet,
+and limits sidecar removal to cases where prior publication is ruled out. Incident
+details and identifiers were sanitized; no source code or live S3 state changed.
+<!-- GROUND_TRUTH: ../wintap/wintap/core/etl/load/adapters/S3Adapter.cs; ../wintap/wintap/core/etl/load/adapters/base/S3UploadAttemptBinding.cs; ../wintap/wintap/core/etl/load/CacheManager.cs -->
+
 ## [2026-11-30] code/verification | Process-summary joins preserve lifetime grain
 
 Changed Wintappy's registry, network, file and image-load gold summaries to return

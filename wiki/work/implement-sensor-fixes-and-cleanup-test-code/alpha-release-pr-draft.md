@@ -26,7 +26,7 @@ This remains a PR body draft; commit/push does not itself open the PR.
 
 ## Proposed PR
 
-**Title:** `Retain Linux attribution improvements and freeze alpha validation baseline`
+**Title:** `Improve sensor telemetry, attribution, and test coverage; freeze Linux alpha`
 
 **Implementation repository:** Wintap (`../wintap`).
 **Proposed base:** `develop`, based on the local branch's `origin/develop` tracking.
@@ -40,14 +40,21 @@ they require a companion documentation change rather than appearing in the Winta
 
 ### Summary
 
-- Retain parent-attribution repair and bounded process-identity lookup reuse.
-- Reject live-process fallback when the observed live birth is after event time,
-  preserving historical lookup precedence and existing unknown-owner behavior.
-- Include diagnostic/readback tools and regression tests for attribution timing,
-  operation-level coverage, trace health and live-birth compatibility.
-- Freeze the tested Linux alpha with explicit file-path, process-name and retry/load
-  limitations. Full/compact and resolver-burst observers remain opt-in and disabled
-  in the packaged configuration.
+Full feature-branch scope (earlier work was incorporated into `develop` by PR #76;
+the current incremental diff adds attribution repairs, diagnostics and alpha evidence):
+
+- Improve process telemetry with observation timing, periodic refresh, command-line
+  provenance, exec classification, executable-path evidence and exit-code capture status.
+- Repair parent attribution and retry handling, reduce repeated resolver reads with
+  bounded lookup reuse, and prevent live fallback from assigning a process born after
+  the event.
+- Make network connection identity gateway-independent and scope loopback identities
+  by host; bind S3 upload attempts to the current UTC partition.
+- Organize and expand Windows/Linux regression tests, mixed-sensor workloads and
+  readback diagnostics; align development/CI with stable .NET 10 SDK roll-forward.
+- Freeze the Ubuntu arm64 Linux alpha with reconciled source/package provenance,
+  installation/restart evidence and documented release limitations. Experimental
+  observers remain disabled in the packaged configuration.
 
 ### Validation
 
