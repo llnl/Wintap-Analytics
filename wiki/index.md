@@ -258,6 +258,12 @@ remains unverified. The row mode retains family-aware timestamps and guarded
 exact `raw_process_file` aggregation (7.9 million rows to 479 points in about
 20 seconds); standard families retain the 2-million-row cap.
 
+Telemetry Explorer implementation: [[wiki/work/telemetry-explorer/brief]],
+[[wiki/work/telemetry-explorer/design]], [[wiki/work/telemetry-explorer/implementation_plan]],
+and [[wiki/work/telemetry-explorer/verification]] — HostActivity `raw_process`
+point queries over latest UTC hourPK partitions, host/process summary and raw-row
+drill-down. Host selection is URL-bound and shareable.
+
 Sensor-fix workflow: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/brief]] and [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/implementation_plan]] — bounded Linux process evidence/timing/Refresh units and connection-ID cutover are complete. Fresh repeated-exec capture qualified deterministic paired-row DBT selection (valid Refresh, successful exec, fallback), excluding failed attempts. See [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification]] for scoped passes, retained failures and separate follow-ups.
 
 Test cleanup: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/implementation_plan#Current Linux Tranche]] — HostActivity 59 and PyUtil representative 17 pass; 224 selected PyUtil identities preserved. SmokeTests organization is complete with 100 passing contract/transport/UI cases and no forwarding modules. Remaining validation/PyUtil/coordination slices are separate; the empty one-time RHEL sample is not a future data gate.

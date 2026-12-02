@@ -35,6 +35,16 @@ from s3_source import (
     partition_count,
 )
 from status_views import LIVE_WARNING, render as render_status_view
+from telemetry_explorer import (
+    DEFAULT_PARTITIONS,
+    MAX_DETAIL_ROWS,
+    configure_connection,
+    discover_process_files,
+    inspect_process_schema,
+    latest_partition_window,
+    query_details,
+    query_summary,
+)
 
 
 UTC = dt.timezone.utc
@@ -392,6 +402,7 @@ def _render_host_inventory(settings):
                     source_connection.close()
                 except Exception:
                     st.warning("Host inventory was read, but DuckDB did not close cleanly.")
+
             if con is not None:
                 try:
                     con.close()
@@ -513,6 +524,237 @@ def _render_host_inventory(settings):
             st.text("; ".join(receipt["sensors"]))
             if receipt["sensors_truncated"]:
                 st.caption(f"Showing the first {len(receipt['sensors'])} sensors only.")
+
+
+def _render_telemetry_explorer(settings):
+    st.subheader("Telemetry Explorer")
+    st.caption(
+        "Manually search raw_process observations in the latest UTC hourPK partitions. "
+        "The current hour is included and may be partial; this is a raw-row point query, not a completeness check."
+    )
+    if settings is None:
+        st.info("Configure the raw_sensor dataset and AWS access before searching telemetry.")
+        return
+
+    now = dt.datetime.now(UTC)
+    with st.sidebar:
+        st.subheader("Telemetry Explorer query")
+        partition_count_value = st.number_input(
+            "Latest UTC hourPK partitions",
+            min_value=1,
+            value=DEFAULT_PARTITIONS,
+            step=1,
+            key="telemetry_partition_count",
+            help="Includes the current, possibly partial hour. No product-level maximum is imposed; source limits still apply.",
+        )
+        host_options = tuple(sorted(
+            set(st.session_state.get("telemetry_host_options", ()))
+            | set(st.query_params.get_all("telemetry_hosts"))
+        ))
+        selected_hosts = st.multiselect(
+            "Hostnames",
+            host_options,
+            key="telemetry_hosts",
+            accept_new_options=True,
+            bind="query-params",
+            persist_state="session",
+            help="Choose discovered hosts or type one or more exact hostnames. Leaving this empty searches all hosts.",
+        )
+        pid_filter = st.text_input("PID", key="telemetry_pid", placeholder="Exact PID or glob pattern")
+        process_filter = st.text_input("Process name", key="telemetry_process_name", placeholder="Supports * and ?")
+        args_filter = st.text_input("Args / command line", key="telemetry_args", placeholder="Supports * and ?")
+        user_filter = st.text_input("User name", key="telemetry_username", placeholder="Supports * and ?")
+        search = st.button("Search raw_process", type="primary", width="stretch", key="telemetry_search")
+        st.caption("Changing filters does not read S3. Search runs the query explicitly.")
+    if not selected_hosts:
+        st.warning("No hostnames are selected. This search will span all hosts and may take longer; configured file, group, memory, temporary-storage, and time limits apply.")
+
+    try:
+        start, end = latest_partition_window(int(partition_count_value), now=now)
+    except (TypeError, ValueError) as exc:
+        st.error(str(exc))
+        return
+    range_key = f"{start.isoformat()}/{end.isoformat()}"
+    filters = {
+        "hosts": tuple(str(value) for value in selected_hosts),
+        "pid": pid_filter.strip(),
+        "process_name": process_filter.strip(),
+        "args": args_filter.strip(),
+        "username": user_filter.strip(),
+    }
+    query_key = (
+        settings.fingerprint,
+        range_key,
+        filters["hosts"],
+        filters["pid"],
+        filters["process_name"],
+        filters["args"],
+        filters["username"],
+    )
+
+    if search:
+        st.session_state.pop("telemetry_explorer_snapshot", None)
+        st.session_state.pop("telemetry_detail_snapshot", None)
+        snapshot = None
+        con = None
+        client = None
+        started = time.perf_counter()
+        status = st.status("Searching raw_process partitions", expanded=True)
+        try:
+            status.write("Listing only the selected raw_process dayPK/hourPK partitions…")
+            con = open_connection(settings)
+            configure_connection(con)
+            paths = discover_process_files(con, settings, start, end)
+            if not paths:
+                snapshot = {
+                    "settings_fingerprint": settings.fingerprint,
+                    "query_key": query_key,
+                    "start": start.isoformat(),
+                    "end": end.isoformat(),
+                    "paths": (),
+                    "projection": None,
+                    "summary": (),
+                    "error": None,
+                    "elapsed_seconds": 0,
+                }
+            else:
+                status.write(f"Inspecting the schema for {len(paths):,} raw_process Parquet objects…")
+                projection = inspect_process_schema(con, paths)
+                status.write("Applying host and process filters in DuckDB…")
+                summary = query_summary(con, paths, projection, **filters)
+                discovered_hosts = {row["Hostname"] for row in summary if row["Hostname"] != "(unknown)"}
+                st.session_state["telemetry_host_options"] = tuple(sorted(
+                    set(st.session_state.get("telemetry_host_options", ())) | discovered_hosts
+                ))
+                snapshot = {
+                    "settings_fingerprint": settings.fingerprint,
+                    "query_key": query_key,
+                    "start": start.isoformat(),
+                    "end": end.isoformat(),
+                    "paths": paths,
+                    "projection": projection,
+                    "summary": summary,
+                    "error": None,
+                    "elapsed_seconds": 0,
+                }
+            status.update(label="Telemetry Explorer search complete", state="complete", expanded=False)
+        except (RuntimeError, ValueError) as exc:
+            snapshot = {
+                "settings_fingerprint": settings.fingerprint,
+                "query_key": query_key,
+                "start": start.isoformat(),
+                "end": end.isoformat(),
+                "paths": (),
+                "projection": None,
+                "summary": (),
+                "error": str(exc),
+                "elapsed_seconds": 0,
+            }
+            status.update(label="Telemetry Explorer search unavailable", state="error", expanded=False)
+        except Exception:
+            snapshot = {
+                "settings_fingerprint": settings.fingerprint,
+                "query_key": query_key,
+                "start": start.isoformat(),
+                "end": end.isoformat(),
+                "paths": (),
+                "projection": None,
+                "summary": (),
+                "error": "Search failed unexpectedly; no partial results were shown. Check local app logs.",
+                "elapsed_seconds": 0,
+            }
+            status.update(label="Telemetry Explorer search unavailable", state="error", expanded=False)
+        finally:
+            if con is not None:
+                try:
+                    con.close()
+                except Exception:
+                    if snapshot is not None and not snapshot.get("error"):
+                        snapshot["error"] = "Search finished, but DuckDB did not close cleanly."
+            if client is not None:
+                try:
+                    client.close()
+                except Exception:
+                    if snapshot is not None and not snapshot.get("error"):
+                        snapshot["error"] = "Search finished, but the S3 client did not close cleanly."
+            if snapshot is not None:
+                snapshot["elapsed_seconds"] = round(time.perf_counter() - started, 1)
+                st.session_state["telemetry_explorer_snapshot"] = snapshot
+                st.session_state.pop("telemetry_detail_snapshot", None)
+
+    snapshot = st.session_state.get("telemetry_explorer_snapshot")
+    if snapshot is None:
+        st.info("Select the UTC partition count and filters, then click **Search raw_process**.")
+        return
+    if snapshot.get("settings_fingerprint") != settings.fingerprint or snapshot.get("query_key") != query_key:
+        st.info("The source, partitions, host selection, or filters changed. Search again before viewing results.")
+        return
+    if snapshot.get("error"):
+        st.error(snapshot["error"])
+        return
+    st.caption(
+        f"UTC hourPKs: {start:%Y-%m-%d %H:00} – {(end - dt.timedelta(hours=1)):%Y-%m-%d %H:00} · "
+        f"{len(snapshot['paths']):,} Parquet objects · refreshed in {snapshot['elapsed_seconds']:.1f}s"
+    )
+    if not snapshot["paths"]:
+        st.info("No raw_process Parquet objects were found in the selected UTC partitions.")
+        return
+    if not snapshot["summary"]:
+        st.info("No raw_process rows matched the selected hosts and filters.")
+        return
+
+    summary_frame = pd.DataFrame(snapshot["summary"])
+    st.dataframe(summary_frame, hide_index=True, alt="Raw process matching-row counts grouped by hostname and process name")
+    st.caption(
+        f"Summary groups: {len(snapshot['summary']):,} (limit {20_000:,}). Counts are physical matching raw rows. "
+        f"Raw detail is limited to {MAX_DETAIL_ROWS:,} rows per selected group, with no partial results."
+    )
+    labels = tuple(
+        f"{row['Hostname']} · {row['ProcessName']} · {row['MatchingRows']:,} rows"
+        for row in snapshot["summary"]
+    )
+    group_by_label = dict(zip(labels, snapshot["summary"]))
+    selected_label = st.selectbox("Summary group for raw details", labels, key="telemetry_detail_group")
+    if st.button("Load matching raw rows", key="telemetry_load_details"):
+        con = None
+        try:
+            con = open_connection(settings)
+            configure_connection(con)
+            detail_rows = query_details(
+                con, snapshot["paths"], snapshot["projection"], group_by_label[selected_label], **filters
+            )
+            st.session_state["telemetry_detail_snapshot"] = {
+                "query_key": query_key,
+                "group": selected_label,
+                "rows": detail_rows,
+                "error": None,
+            }
+        except (RuntimeError, ValueError) as exc:
+            st.session_state["telemetry_detail_snapshot"] = {
+                "query_key": query_key, "group": selected_label, "rows": (), "error": str(exc)
+            }
+        except Exception:
+            st.session_state["telemetry_detail_snapshot"] = {
+                "query_key": query_key,
+                "group": selected_label,
+                "rows": (),
+                "error": "Detail query failed unexpectedly; no partial results were shown. Check local app logs.",
+            }
+        finally:
+            if con is not None:
+                con.close()
+
+    detail = st.session_state.get("telemetry_detail_snapshot")
+    if detail is None or detail.get("query_key") != query_key or detail.get("group") != selected_label:
+        st.info("Choose a summary group and click **Load matching raw rows** to inspect its raw observations.")
+        return
+    if detail.get("error"):
+        st.error(detail["error"])
+    elif detail["rows"]:
+        detail_frame = pd.DataFrame(detail["rows"])
+        st.dataframe(detail_frame, hide_index=True, alt="Matching raw process rows with command-line arguments visible")
+    else:
+        st.info("No raw rows remain for this summary group.")
 
 
 def _refresh(query_mode, event_type, start, end, range_mode, range_key):
@@ -828,7 +1070,7 @@ def main():
     with st.sidebar:
         view = st.selectbox(
             "View",
-            ("Activity", "Host inventory", "Status", "Runs", "Partitions"),
+            ("Activity", "Host inventory", "Telemetry Explorer", "Status", "Runs", "Partitions"),
             key="host_activity_view",
         )
     if view != "Activity":
@@ -840,6 +1082,8 @@ def main():
             _render_environment_info(settings)
         if view == "Host inventory":
             _render_host_inventory(settings)
+        elif view == "Telemetry Explorer":
+            _render_telemetry_explorer(settings)
         elif view == "Partitions" and settings is not None:
             _render_partition_view(settings)
         else:

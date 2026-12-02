@@ -19,6 +19,21 @@ receipt and detailed feature/configuration values are not displayed. Inventory
 reads are capped at 10,000 source files and fail without showing partial results
 if the cap is exceeded.
 
+**Telemetry Explorer** is a manually refreshed point-query view over raw
+`raw_process` Parquet. It searches the latest two UTC `hourPK` partitions by
+default, including the current (possibly partial) hour; a positive partition
+  count is configurable without a UI maximum. Listing is partition-scoped and
+  bounded to 10,000 hour partitions and 10,000 files. Optional exact-host
+selection supports multiple values and can be left empty for an all-host search
+(with a warning). PID, process name, Args/command line, and username filters
+accept case-insensitive `*`/`?` glob syntax; a plain decimal PID is exact.
+Results are grouped by hostname/process name with physical matching-row counts.
+Choose a group and load its raw rows; Args/command line is visible by default,
+and detail queries fail closed above 2,000 rows rather than returning a partial
+table. The host selection is bound to URL query parameters, so it survives page
+reloads when the URL is retained and can be shared with the selection intact.
+Changing controls does not read S3; click **Search raw_process** to refresh.
+
 The same view includes a full outer join table of EC2 instances and sampled
 sensor hosts after the existing OS/version summary. It includes running and
 stopped instances, shows **Matched**, **EC2 only**, **Sensor only**, and
@@ -127,7 +142,7 @@ producer normally publishes the export with mode `0600`.
   and observed-hour counts. The view performs bounded S3 `ListObjectsV2`
   prefix/delimiter requests only; it does not read Parquet or claim migration
   completeness. A Live diagnostic warning remains visible.
-  - **Host inventory** reads `raw_host` Parquet rows on explicit refresh, samples
+- **Host inventory** reads `raw_host` Parquet rows on explicit refresh, samples
   the first and last N UTC `hourPK` partitions intersecting the selected range,
   chooses the latest sampled `EventTime` per nonblank hostname (breaking
   timestamp ties with `ReceiveTime`), and groups by OS, OS version, Wintap
@@ -138,7 +153,17 @@ producer normally publishes the export with mode `0600`.
   settings, capture IDs, kernel/OS release details, or history. Legacy or
   malformed/missing receipts are labeled unavailable. S3 listing is confined to
   the sampled `dayPK/hourPK` prefixes, uses parallel requests, and has a
-  10,000-file fail-closed cap.
+   10,000-file fail-closed cap.
+- **Telemetry Explorer** searches only the latest N UTC `raw_process`
+  `dayPK/hourPK` partitions (N defaults to 2 and includes the current possibly
+  partial hour), not a rolling exact-duration time range. Host selection is
+  optional; all-host mode is warned. Search filters are pushed into DuckDB and
+  text/glob comparisons are case-insensitive; decimal PID input is exact.
+  Results group physical raw rows by hostname/process name (unknown names are
+  retained under `(unknown)`), with a 20,000-group summary cap and a separate
+  2,000-row-per-group fail-closed detail cap. URL-bound host selection persists
+  across reloads when the URL is retained. Args/command line is displayed in
+  raw details. Search is explicit and read-only.
 
 Advisory status is never permission to read, complete, delete, repair or reopen.
 Its pins identify only the status source; Activity keeps its separately configured

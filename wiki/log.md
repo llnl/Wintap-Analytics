@@ -3,6 +3,31 @@
 Append-only. Format: `## [YYYY-MM-DD] operation | description`
 Query: `grep "^## \[" log.md | tail -10`
 
+## [2026-12-01] code/verification | Telemetry Explorer
+
+Implemented HostActivity Telemetry Explorer for explicit raw_process point
+queries over latest UTC hourPK partitions (default two, includes the current
+possibly partial hour). Added optional multi-host/all-host controls, URL-bound
+host selection, case-insensitive glob and exact decimal PID filters, a
+hostname/process-name summary, and raw detail with Args/command line visible.
+Queries fail closed at the existing 10,000-file source budget, 20,000 summary
+groups, 10,000-partition-hour, DuckDB resource/time limits, and 2,000 details per group. All 83 offline
+HostActivity tests passed; Streamlit Agent API verified view rendering and
+URL-bound selection without live S3 access. Updated HostActivity docs and feature
+verification. No source data or sibling repositories were changed.
+<!-- HUMAN-REQUESTED: conversation 2026-12-01. GROUND_TRUTH: streamlit/projects/HostActivity/main.py §_render_telemetry_explorer; streamlit/projects/HostActivity/telemetry_explorer.py; streamlit/projects/HostActivity/tests/contract/test_telemetry_explorer.py -->
+
+## [2026-12-01] planning | Telemetry Explorer point queries
+
+Created a brief and design for a HostActivity Telemetry Explorer, initially
+searching raw_process over the latest two UTC hourPK partitions (including the
+current hour). Captured multi-host filtering, optional wildcard process filters,
+hostname/process-name summary with raw-row drill-down, Args display, and a
+fail-closed 2,000-row detail cap. All-host searches remain allowed with
+warning/bounds. Cross-run host-selection persistence was resolved to built-in
+URL query-parameter binding and implemented in the follow-up entry above.
+<!-- HUMAN-REQUESTED: conversation 2026-12-01. GROUND_TRUTH: streamlit/projects/HostActivity/main.py; streamlit/projects/HostActivity/queries.py; streamlit/projects/HostActivity/s3_source.py; ../wintap/wintap/core/etl/extract/ProcessSerializer.cs; ../wintap/wintap/core/etl/model/ProcessObjectModel.cs; ../Wintap-PyUtil/wintap_dbt/models/bronze/stg_raw_process.sql -->
+
 ## [2026-12-01] code/verification | HostActivity latest-host inventory view
 
 Added manually refreshed Host inventory navigation over latest `raw_host` rows:

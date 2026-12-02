@@ -119,6 +119,35 @@ presented over time. This inventory is not a health/completeness certification.
 `raw_host.EventTime` is Unix epoch seconds.
 <!-- GROUND_TRUTH: streamlit/projects/HostActivity/host_inventory.py; streamlit/projects/HostActivity/main.py §_render_host_inventory; ../wintap/wintap/core/etl/extract/HostSerializer.cs §GetSendableHost/WriteHostRecordAsync -->
 
+## Telemetry Explorer
+
+The **Telemetry Explorer** view performs explicit point queries over
+`raw_process` Parquet. It selects the latest N UTC `hourPK` partitions (default
+two), including the current potentially partial hour, and lists only the
+intersecting `dayPK/hourPK` prefixes. The view does not apply an exact rolling
+event-time cutoff. It permits multiple hostnames or an empty host selection;
+empty selection visibly warns that the query spans all hosts. Hostname choices
+can also be entered directly. The host multiselect is URL-bound, so retaining or
+sharing the resulting URL retains/shares the selected hosts.
+
+PID, process name, Args/command line, and username are optional filters.
+Comparisons are case-insensitive; `*` and `?` are the glob operators, while
+other characters are treated literally. A plain decimal PID matches exactly.
+Filters are parameter-bound in DuckDB and requested but unavailable schema
+fields fail with an explicit message. `ProcessArgs` is preferred for command
+line display; `CommandLine`, `Args`, and `CommandLineArgs` are supported aliases.
+Event time uses the existing process FILETIME/native/ISO timestamp projection.
+
+The summary groups matching physical raw records by hostname and process name,
+retaining missing names under `(unknown)`. It is limited to 20,000 groups and
+fails without a partial summary above that bound; partition range is hard-limited
+to 10,000 UTC hourPKs. A selected group is loaded
+separately and shows the complete matching raw rows, including Args/command line;
+more than 2,000 rows fails closed without displaying a prefix. Search is manual,
+read-only, and the view makes no completeness or process-lifetime assertion.
+<!-- GROUND_TRUTH: streamlit/projects/HostActivity/telemetry_explorer.py -->
+<!-- GROUND_TRUTH: streamlit/projects/HostActivity/main.py §_render_telemetry_explorer -->
+
 ## Query and display semantics
 
 - The default explicit refresh captures the exact rolling 12-hour UTC interval.
