@@ -18,6 +18,10 @@ LIVE_WARNING = (
 
 def render(view, st):
     st.subheader(view)
+    st.info(
+        "This optional page reports bounded advisory status exported by the raw-sensor compaction coordinator. "
+        "It is intended for environments that run coordinated compaction; it does not inspect telemetry data or the live coordinator ledger."
+    )
     st.warning(ADVISORY_WARNING)
     # Changing any pin/path invalidates cached summaries and their clock floor.
     # No source path, binding or raw producer diagnostic is rendered or persisted.
@@ -44,8 +48,11 @@ def render(view, st):
     snapshot = st.session_state.get("status_snapshot")
     if snapshot is None:
         st.info(
-            "Refresh the configured advisory export. Unobserved state is unknown, not OPEN or empty."
+            "Use **Refresh advisory status** to read the configured local export. Without an observation, coordinator state is unknown—not OPEN or idle."
         )
+        return
+    if snapshot.availability == "not_configured":
+        st.info(snapshot.reason)
         return
     if snapshot.availability == "unavailable":
         st.error(snapshot.reason)
@@ -86,13 +93,14 @@ def render(view, st):
             )
     elif view == "Runs":
         st.caption(
-            "Raw-run intent markers, not measured execution bars. Data hours are separate from intent time; actual launch/finish and certificates are unavailable."
+            "Coordinator-reported raw-sensor compaction run intent markers, not a general host-process or job history and not measured execution bars. "
+            "Data hours are separate from intent time; actual launch/finish and completion certificates are unavailable."
         )
         if snapshot.runs:
             st.dataframe(list(snapshot.runs), hide_index=True, width="stretch")
         else:
             st.info(
-                "No raw runs in this bounded page. Entity-only history and unexported pages are unknown, not absent."
+                "No compaction raw-run intents appear in this bounded export page. Entity-only history and unexported pages are unknown, not absent."
             )
         if snapshot.has_more["runs"]:
             st.warning("Incomplete history: more raw runs exist beyond this page.")

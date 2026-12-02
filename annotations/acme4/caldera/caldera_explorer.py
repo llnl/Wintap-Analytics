@@ -1,6 +1,8 @@
 import streamlit as st
 import duckdb
 import json
+import os
+from pathlib import Path
 import pandas as pd
 from collections import defaultdict
 
@@ -109,7 +111,7 @@ def render_tree_node(tree, schema, table_name, level=0):
 @st.cache_resource
 def get_connection(db_path='caldera.duckdb', cur_schema='dlt'):
     conn = duckdb.connect(db_path, read_only=True)
-    conn.sql(f"USE {cur_schema}")
+    conn.sql(f"USE {quote_identifier(cur_schema)}")
     return conn
 
 def get_available_schemas(conn):
@@ -120,6 +122,7 @@ def get_available_schemas(conn):
 def query_table(conn, table_name, parent_id=None, limit=1000):
     """Query table with optional parent filter"""
     try:
+        table_name = quote_identifier(table_name)
         if parent_id is not None:
             query = f"SELECT * FROM {table_name} WHERE _dlt_parent_id = ? LIMIT {limit}"
             df = conn.execute(query, [parent_id]).df()
@@ -150,7 +153,7 @@ def display_table_with_selection(conn, table_name, parent_id=None, level=0):
     # Display dataframe with selection
     event = st.dataframe(
         df,
-        width=True,
+        width="stretch",
         on_select="rerun",
         selection_mode="single-row"
     )
@@ -167,6 +170,8 @@ def display_table_with_selection(conn, table_name, parent_id=None, level=0):
             with st.expander("🔍 Selected Row Details"):
                 st.json(df.iloc[selected_idx].to_dict())
             
+            if st.session_state.selections.get(table_name) != selected_id:
+                clear_descendants(table_name)
             return selected_id
     
     # If nothing selected but we have a previous selection, keep it
@@ -177,29 +182,68 @@ def display_table_with_selection(conn, table_name, parent_id=None, level=0):
     return None
 
 # Sidebar configuration
+def quote_identifier(value):
+    return '"' + value.replace('"', '""') + '"'
+
+
+def clear_descendants(table_name):
+    for child in tree.get(table_name, []):
+        st.session_state.selections.pop(child, None)
+        clear_descendants(child)
+
+
 with st.sidebar:
     st.header("⚙️ Configuration")
 
-    schema_path = st.text_input("Schema JSON", value="caldera_report_schema.json")
-    db_path = st.text_input("DuckDB file", value="caldera.duckdb")
+    schema_path = st.text_input("Schema JSON", value=os.environ.get(
+        "CALDERA_SCHEMA_PATH", str(Path(__file__).with_name("caldera_report_schema.json"))))
+    db_path = st.text_input("DuckDB file", value=os.environ.get("CALDERA_DB_PATH", "caldera.duckdb"))
+
+    if not Path(db_path).is_file() or not Path(schema_path).is_file():
+        st.info("Load reports with load_data.py first, then select its DuckDB and exported schema JSON.")
+        st.stop()
+
+    context = (db_path, schema_path)
+    if st.session_state.get("context") != context:
+        st.session_state.selections = {}
+        st.session_state.context = context
 
     # Create a short-lived connection just to list schemas.
-    _tmp_conn = duckdb.connect(db_path, read_only=True)
-    available_schemas = get_available_schemas(_tmp_conn)
-    _tmp_conn.close()
+    try:
+        _tmp_conn = duckdb.connect(db_path, read_only=True)
+        available_schemas = get_available_schemas(_tmp_conn)
+        _tmp_conn.close()
+    except Exception as exc:
+        st.error(f"Cannot open database: {exc}")
+        st.stop()
 
     selected_schema = st.selectbox(
         "Select Schema",
         available_schemas,
-        index=available_schemas.index('dlt') if 'dlt' in available_schemas else 0,
+        index=available_schemas.index('rpt') if 'rpt' in available_schemas else 0,
     )
 
     st.divider()
 
 # Load schema and build tree
-schema = load_schema(schema_path=schema_path)
+try:
+    schema = load_schema(schema_path=schema_path)
+except (OSError, ValueError) as exc:
+    st.error(f"Cannot load schema: {exc}")
+    st.stop()
 tree = build_table_tree(schema)
 conn = get_connection(db_path=db_path, cur_schema=selected_schema)
+available_tables = {row[0] for row in conn.execute(
+    "SELECT table_name FROM information_schema.tables WHERE table_schema = ?",
+    [selected_schema]).fetchall()}
+missing_tables = set(schema['tables']) - available_tables
+if missing_tables:
+    st.error("Schema does not match database. Export the schema with load_data.py. Missing: "
+             + ", ".join(sorted(missing_tables)))
+    st.stop()
+if st.session_state.get("selected_schema") != selected_schema:
+    st.session_state.selections = {}
+    st.session_state.selected_schema = selected_schema
 
 # Main app
 st.title("Caldera Report Explorer")

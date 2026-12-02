@@ -1,81 +1,44 @@
-import dlt
-from pathlib import Path
+"""Load current Caldera JSON reports and export their actual dlt schema."""
+import argparse
 import json
-import logging
-import traceback
 import os
-import sys
+from pathlib import Path
 
-logging.basicConfig(level=logging.DEBUG)
-dlt.config['runtime.log_level'] = 'DEBUG'
+import dlt
 
-pipeline = dlt.pipeline(
-    pipeline_name="caldera",
-    destination="duckdb",
-    dataset_name="rpt",
-    dev_mode=True
-)
+from caldera_report_common import load_report, normalize_report
 
 
-def _get_reports_dir() -> Path:
-    # Allow overriding for different checkouts/machines.
-    if len(sys.argv) > 1:
-        return Path(sys.argv[1]).expanduser()
-    return Path(os.environ.get("CALDERA_REPORT_DIR", "data/wintapv6/ACME4/caldera")).expanduser()
-
-@dlt.source
-def report_source():
-    # Main table
-    @dlt.resource(
-        name="raw_report",
-#        primary_key="uuid",
-        write_disposition="replace",      # change to "append" or "merge" later
-#        max_table_nesting=2,  # ✅ Stop deep nesting
+def load_reports(reports_dir, database, schema_output, pipelines_dir):
+    files = sorted(Path(reports_dir).glob("*.json"))
+    # Manifests and raw operation metadata are not operation reports.
+    reports = [normalize_report(load_report(p)) for p in files
+               if not p.name.endswith(".operation.json") and p.name != "manifest.json"]
+    if not reports or any("host_group" not in r or "steps" not in r for r in reports):
+        raise ValueError("Require operation reports with host_group and steps")
+    database = Path(database).resolve()
+    database.parent.mkdir(parents=True, exist_ok=True)
+    pipeline = dlt.pipeline(
+        pipeline_name="caldera", destination=dlt.destinations.duckdb(str(database)),
+        dataset_name="rpt", pipelines_dir=str(pipelines_dir), dev_mode=False,
     )
-    def reports():
-        obs_path = _get_reports_dir()
-        for file in obs_path.glob("*.json"):
-            print(f"Loading: {file}")
-            with open(file) as f:
-                report = json.load(f)
-                # Transform the steps structure
-                if 'steps' in report and isinstance(report['steps'], dict):
-                    # Convert the dict with PAW keys into a list with PAW as a field
-                    steps_list = []
-                    for paw, paw_data in report['steps'].items():
-                        paw_data['paw'] = paw  # Add PAW as a field
-                        steps_list.append(paw_data)
-                    
-                    report['steps'] = steps_list
-                
-            # Handle skipped_abilities
-            if 'skipped_abilities' in report and isinstance(report['skipped_abilities'], list):
-                normalized_list = []
-                for entry in report['skipped_abilities']:
-                    if isinstance(entry, dict) and len(entry) == 1:
-                        # Extract the single key (paw) and its value
-                        paw = list(entry.keys())[0]
-                        abilities = entry[paw]
-                        normalized_list.append({
-                            'paw': paw,
-                            'abilities': abilities
-                        })
-                report['skipped_abilities'] = normalized_list
-
-            yield report
-
-    return reports()
-
-# ------------------------------------------------------------------
-# Run it
-# ------------------------------------------------------------------
-try:
-    info = pipeline.run(report_source(),
-#        loader_file_format="json",                # important for deep nesting
-        # This hint is what creates one child table per metadata type
-
-    )
+    info = pipeline.run(reports, table_name="raw_report", write_disposition="replace")
+    Path(schema_output).write_text(json.dumps(pipeline.default_schema.to_dict(), indent=2))
     print(info)
-except Exception as e:
-    print(f"Pipeline crashed anyway: {e}")
-    traceback.print_exc()
+    print(f"Loaded {len(reports)} reports into {database}; schema: {schema_output}")
+    return pipeline
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("reports_dir", nargs="?", type=Path,
+                        default=Path(os.environ.get("CALDERA_REPORT_DIR", "data/wintapv6/ACME4/caldera")))
+    parser.add_argument("--database", type=Path, default=Path("caldera.duckdb"))
+    parser.add_argument("--schema-output", type=Path, default=Path(__file__).with_name("caldera_report_schema.json"))
+    parser.add_argument("--pipelines-dir", type=Path, default=Path(".dlt/pipelines"))
+    args = parser.parse_args()
+    load_reports(args.reports_dir, args.database, args.schema_output, args.pipelines_dir)
+
+
+if __name__ == "__main__":
+    main()

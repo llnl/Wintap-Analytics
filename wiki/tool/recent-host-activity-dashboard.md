@@ -8,12 +8,13 @@ grounded_by:
   - streamlit/projects/HostActivity/queries.py
   - streamlit/projects/HostActivity/s3_source.py
   - streamlit/projects/HostActivity/file_metadata.py
-  - streamlit/projects/HostActivity/test_host_activity.py
+  - streamlit/projects/HostActivity/tests/contract/test_host_activity.py
   - streamlit/projects/HostActivity/status_source.py
   - streamlit/projects/HostActivity/status_views.py
-  - streamlit/projects/HostActivity/test_status_source.py
+  - streamlit/projects/HostActivity/tests/contract/test_status_source.py
   - streamlit/projects/HostActivity/partition_status.py
-  - streamlit/projects/HostActivity/test_partition_status.py
+   - streamlit/projects/HostActivity/tests/contract/test_partition_status.py
+   - streamlit/projects/HostActivity/host_inventory.py
   - ../Wintap-PyUtil/wintappy/coordination/service.py
   - ../Wintap-PyUtil/wintap_dbt/macros/s3.sql
   - ../Wintap-PyUtil/wintap_dbt/macros/time.sql
@@ -35,6 +36,10 @@ tags: [host-activity, streamlit, duckdb, s3, raw_sensor, read-only]
 ---
 
 # Recent Host Activity Dashboard
+
+App-role comparison: [[wiki/tool/streamlit-app-review]] — activity/availability
+diagnostics complement SmokeTests validation and do not replace legacy graph or
+lifecycle exploration. The comparison is source-only, not a new runtime gate.
 
 Standalone, manually refreshed Streamlit application for a quick view of the
 last 12 hours of Wintap `raw_sensor` file activity. The default metadata mode
@@ -70,6 +75,79 @@ Wintappy's DBT S3 contract.
 <!-- GROUND_TRUTH: streamlit/projects/HostActivity/main.py §_render_environment_info/main -->
 <!-- GROUND_TRUTH: ../Wintap-PyUtil/wintap_dbt/macros/s3.sql §configure_raw_sensor_access -->
 
+## Latest host inventory
+
+**Host inventory** manually reads `raw_host` Parquet on request and selects the
+latest sampled row per nonblank hostname by `EventTime`, with `ReceiveTime` as a
+tie breaker. Within the selected UTC range it reads the first and last N
+intersecting `hourPK` partitions (N defaults to 5, configurable from 1 to 10;
+overlap is de-duplicated). This is a quick point-in-time-ish overview, not a
+complete inventory of the range. The overview groups host counts by OS, OS
+version, the currently reported `WintapVersion`, and ETL version. The current
+`raw_host.WintapVersion` comes from assembly version, which is frozen across the
+7.0 line; it is not a reliable build/tag version, so this grouping must not be
+treated as sensor build-version drift. Robust build/source/feed version identity
+is tracked by [[wiki/todo/sensor-data-schema-versioning]]. Sensor code is frozen,
+and that TODO is not implementation authorization. The view labels the column
+**Reported Wintap version** and displays this warning. A host selector
+shows architecture, processor count, the latest host event time, and a concise
+allowlist of runtime receipt summary fields (platform, architecture, schema
+version, instrumentation, phase, per-sensor startup status and optional tier).
+It does not display the full receipt, individual feature/configuration values,
+capture IDs, or history. Missing/invalid receipts are identified as unavailable.
+Immediately after the OS/version summary, a full outer join table includes all EC2
+instances (all states) and sampled sensor hosts, with **Matched**, **EC2 only**,
+**Sensor only**, and **Ambiguous** statuses. Exact normalized names are preferred;
+short-hostname matching is a fallback. EC2-only rows are possible reporting or
+instrumentation gaps, not proof of failure. The configured AWS profile and
+region govern EC2 scope; if no region is configured, boto3's standard
+profile/config default applies, and the resolved region appears in the table.
+Optional EC2 tag `WintapDataPrefix`
+selects a relative prefix in the already configured bucket; the app appends
+`raw_sensor/` (trailing slashes on the tag value are accepted), samples the same UTC hours there, and identifies the source in the
+table. It cannot select a bucket or arbitrary S3 URI. A prefixed sensor record is
+matched only against EC2 instances using that same resolved prefix.
+The table leads with status, sensor event UTC, and EC2 state, followed by
+`Hostname`, `EC2 Name`, and `Sensor Name`; alternate name columns are blank when
+their normalized value is equivalent to the primary hostname. AWS region and
+instance ID are last.
+S3 listing is confined to sampled `dayPK/hourPK` prefixes and runs in parallel;
+all configured and tagged roots share the 10,000-file fail-closed cap, and the
+distinct-root count is bounded. EC2 enumeration is capped and fails closed.
+Refresh is manual and no values are
+presented over time. This inventory is not a health/completeness certification.
+`raw_host.EventTime` is Unix epoch seconds.
+<!-- GROUND_TRUTH: streamlit/projects/HostActivity/host_inventory.py; streamlit/projects/HostActivity/main.py §_render_host_inventory; ../wintap/wintap/core/etl/extract/HostSerializer.cs §GetSendableHost/WriteHostRecordAsync -->
+
+## Telemetry Explorer
+
+The **Telemetry Explorer** view performs explicit point queries over
+`raw_process` Parquet. It selects the latest N UTC `hourPK` partitions (default
+two), including the current potentially partial hour, and lists only the
+intersecting `dayPK/hourPK` prefixes. The view does not apply an exact rolling
+event-time cutoff. It permits multiple hostnames or an empty host selection;
+empty selection visibly warns that the query spans all hosts. Hostname choices
+can also be entered directly. The host multiselect is URL-bound, so retaining or
+sharing the resulting URL retains/shares the selected hosts.
+
+PID, process name, Args/command line, and username are optional filters.
+Comparisons are case-insensitive; `*` and `?` are the glob operators, while
+other characters are treated literally. A plain decimal PID matches exactly.
+Filters are parameter-bound in DuckDB and requested but unavailable schema
+fields fail with an explicit message. `ProcessArgs` is preferred for command
+line display; `CommandLine`, `Args`, and `CommandLineArgs` are supported aliases.
+Event time uses the existing process FILETIME/native/ISO timestamp projection.
+
+The summary groups matching physical raw records by hostname and process name,
+retaining missing names under `(unknown)`. It is limited to 20,000 groups and
+fails without a partial summary above that bound; partition range is hard-limited
+to 10,000 UTC hourPKs. A selected group is loaded
+separately and shows the complete matching raw rows, including Args/command line;
+more than 2,000 rows fails closed without displaying a prefix. Search is manual,
+read-only, and the view makes no completeness or process-lifetime assertion.
+<!-- GROUND_TRUTH: streamlit/projects/HostActivity/telemetry_explorer.py -->
+<!-- GROUND_TRUTH: streamlit/projects/HostActivity/main.py §_render_telemetry_explorer -->
+
 ## Query and display semantics
 
 - The default explicit refresh captures the exact rolling 12-hour UTC interval.
@@ -81,12 +159,14 @@ Wintappy's DBT S3 contract.
   ListObjectsV2 keys and object sizes only, retains nested network `protoPK`
   keys, lists all supported families by default with a one-family filter, and
   never GETs/reads Parquet content.
-- Metadata filenames use `hostname+event_type+FILETIME.parquet`. The Win32
-  FILETIME in the name is the capture/collect timestamp used for the time series;
-  S3 `LastModified` is intentionally ignored. Producer materialization also
-  derives `dayPK`/`hourPK` from that capture time. The exact `[start,end)` window
-  is applied to filename timestamps. Malformed or mismatched filenames are
-  counted and excluded from host/time summaries.
+- Metadata filenames normally use `hostname+event_type+timestamp.parquet`. The
+  capture timestamp is used for the time series; S3 `LastModified` is ignored.
+  Other families use Win32 FILETIME, while pidstat uses Unix epoch seconds. A
+  collision pidstat filename may append `-<current-epoch>-<pid>`; its leading
+  epoch remains the window-start collect time. Producer materialization derives
+  `dayPK`/`hourPK` from that capture time. The exact `[start,end)` window is
+  applied to filename timestamps. Malformed or mismatched filenames are counted
+  and excluded from host/time summaries.
 - The default view shows separate file-count and S3 object-size charts, grouped
   by host and adaptive collect-time bucket. A per-host summary includes file
   count, total size, and latest collect time. Changing query/family selection
@@ -121,9 +201,12 @@ Wintappy's DBT S3 contract.
   before its Unix-seconds `EventTime`; `raw_process_conn_incr` prefers
   `FirstSeenMs`/`LastSeenMs` (FILETIME); SELinux families prefer their
   `FirstSeen`/`LastSeen` FILETIME columns. `raw_host` uses Unix-seconds
-  `EventTime`. Native timestamps/dates and ISO strings are normalized to UTC-naive
-  chart labels. Unknown numeric encodings are not guessed. The UI displays the
-  timestamp fields/encoding priority used by the snapshot.
+  `EventTime`. Pidstat numeric values are detected per row by scale as Unix epoch
+  seconds or Win32 FILETIME; numeric strings follow the same rule. Native
+  timestamps/dates and ISO strings are normalized to UTC-naive chart labels.
+  Unknown numeric encodings are not guessed. The UI displays the timestamp
+  fields/encoding priority used by the snapshot.
+  <!-- GROUND_TRUTH: streamlit/projects/HostActivity/queries.py §_pidstat_timestamp_projection/_timestamp_projection -->
 <!-- GROUND_TRUTH: ../wintap/wintap/core/etl/extract/FileSerializer.cs §HandleSensorEvent; ../wintap/wintap/core/etl/extract/Serializer.cs §GetUnixNowTime; ../wintap/wintap/core/etl/esper/file.epl §query; ../wintap/wintap/core/etl/extract/HostSerializer.cs §GetSendableHost/WriteHostRecordAsync; ../wintap/wintap/core/etl/extract/TcpConnectionSerializer.cs §HandleSensorEvent; ../wintap/wintap/core/etl/extract/UdpPacketSerializer.cs §HandleSensorEvent; ../wintap/wintap/core/etl/extract/SELinuxSerializer.cs §HandleSensorEvent; ../Wintap-PyUtil/wintap_dbt/models/silver/process_file.sql; ../Wintap-PyUtil/wintap_dbt/models/silver/process_conn_incr.sql -->
 - In row mode, families with no usable host/time mapping or unreadable schemas
   are skipped with a reason. Rows with null/blank hostnames are counted and
@@ -201,6 +284,16 @@ or collector health.
 
 ## Verification status
 
+On 2026-12-01, the locked app-scoped offline suite passes **74 tests**,
+including synthetic latest-host selection/tie-break, source-listing bounds,
+receipt allowlisting, UTC edge-hour sampling, Unix-second display formatting, and
+Host inventory AppTest render/refresh coverage. A read-only check against the
+operator-selected dataset read 15 `raw_host` files from the first and last five
+hour partitions of one UTC day and returned three latest-per-host rows. Earlier
+full-day aggregate inspection found 20 hosts across 1,427 files. Identifiers and
+per-host version/capability values were not retained. The sampled view is a quick
+version snapshot, not a complete inventory or health signal.
+
 On 2026-11-17, the app-scoped suite passes 59 tests. `AppTest` verifies the
 effective environment info box (credential values hidden), the rolling default,
 and a 25-hour inclusive custom partition range whose exact bounds reach metadata
@@ -225,8 +318,9 @@ On 2026-11-11, 27 focused tests passed in the app-scoped UV environment
 Streamlit `AppTest` rendered both initial metadata state and a mocked metadata
 refresh. It verified the default all-family mode and that metadata refresh does
 not open a DuckDB connection or inspect/read Parquet. Synthetic tests cover
-paginated ListObjectsV2, partition scoping, sizes, filename FILETIME parsing,
-exact-window accounting, and count/byte conservation. Row-mode tests still use
+paginated ListObjectsV2, partition scoping, sizes, filename FILETIME and pidstat
+Unix-epoch parsing (including collision suffixes), exact-window accounting, and
+count/byte conservation. Row-mode tests still use
 synthetic Parquet and mocked discovery, including
   Unix-second versus FILETIME family contracts and rejection of a returned object
   outside the requested day/hour set, exact high-volume aggregation, timeout
@@ -266,7 +360,7 @@ window. The metadata mode has only synthetic/mocked S3 evidence so far: live
 listing latency, deployed-endpoint compatibility, and filename alias coverage
 remain unverified. Broader family coverage and operational acceptance also
 remain open.
-<!-- GROUND_TRUTH: streamlit/projects/HostActivity/test_host_activity.py -->
+<!-- GROUND_TRUTH: streamlit/projects/HostActivity/tests/contract/test_host_activity.py -->
 
 ## Known limits
 
@@ -280,6 +374,14 @@ chart coverage.
 Run tests and launch instructions are maintained in the app's README and the
 feature record:
 [[wiki/work/recent-host-activity-dashboard/verification]].
+
+The November 22 first-cut test reorganization moves the 59 existing offline cases
+intact into `tests/contract/`. From the app directory, use
+`python -m unittest discover -s tests -t . -p 'test_*.py'` in the app environment;
+legacy project-root discovery still works. These synthetic application checks are
+not validation of a fresh sensor capture. Inventory and iteration results:
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification]].
+<!-- GROUND_TRUTH: streamlit/projects/HostActivity/tests/README.md -->
 
 ## Advisory compaction/status subset and pending extensions
 
@@ -301,7 +403,13 @@ shows stale. Producer observation and app retrieval times are distinct. Timestam
 rollback is refused within the pinned session, not a sequence-based or whole-session
 freshness guarantee. Changed pins/path clear cached summaries; navigation is cached.
 
-Only allowlisted mode/cursor/owner/job/raw-run/maintenance summaries are displayed.
+Status and Runs are optional compaction-coordinator views, not general host or
+process status/history. When `WINTAP_STATUS_EXPORT` is unset, refresh reports that
+no coordinator status export is configured; this is expected in deployments without
+coordinated compaction. Configured exports with missing pins or invalid/unreadable
+content remain **unavailable** rather than being treated as idle or `OPEN`.
+
+Only allowlisted mode/cursor/owner/job/compaction raw-run/maintenance summaries are displayed.
 Roots, authority payloads and free-form block diagnostics are withheld. Reserved is
 not grant delivered. Runs shows bounded raw intent markers, not measured bars:
 `COMPLETED` is reported disposition only, actual launch/finish/certificates are

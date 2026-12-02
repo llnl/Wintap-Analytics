@@ -206,6 +206,24 @@ def _unix_seconds_projection(ref: str) -> str:
     return f"try(make_timestamp({micros}))"
 
 
+def _pidstat_timestamp_projection(ref: str) -> str:
+    """Decode pidstat numeric timestamps by scale; preserve ISO timestamp support."""
+    text = f"trim(cast({ref} AS VARCHAR))"
+    numeric = f"regexp_full_match({text}, '[+-]?[0-9]+(?:\\.[0-9]+)?')"
+    integer = f"try_cast({text} AS HUGEINT)"
+    delta = f"(({integer}) - 116444736000000000)"
+    filetime_micros = f"({delta} // 10 - CASE WHEN ({delta}) % 10 < 0 THEN 1 ELSE 0 END)"
+    filetime = f"try(make_timestamp(try_cast({filetime_micros} AS BIGINT)))"
+    unix_seconds = _unix_seconds_projection(ref)
+    iso = _iso_timestamp_projection(ref)
+    return (
+        f"CASE WHEN {numeric} THEN "
+        f"CASE WHEN regexp_full_match({text}, '[+-]?[0-9]+') "
+        f"AND {integer} >= 10000000000000000 THEN {filetime} "
+        f"ELSE {unix_seconds} END ELSE {iso} END"
+    )
+
+
 def _timestamp_projection(column: str, column_type: str, event_type: str) -> tuple[str, str | None]:
     """Return a UTC-naive TIMESTAMP expression and encoding mode, or reason."""
     ref = _identifier(column)
@@ -217,6 +235,8 @@ def _timestamp_projection(column: str, column_type: str, event_type: str) -> tup
         return f"try_cast({ref} AS TIMESTAMP)", "timestamp"
     if normalized_type in {"varchar", "text", "string"}:
         name = column.casefold()
+        if event_type == "pidstat":
+            return _pidstat_timestamp_projection(ref), "pidstat_epoch_or_filetime_or_iso_timestamp"
         if name in UNIX_EVENT_TIME_COLUMNS and event_type in UNIX_SECONDS_EVENT_TYPES:
             text = f"trim(cast({ref} AS VARCHAR))"
             numeric = f"regexp_full_match({text}, '[+-]?[0-9]+(?:\\.[0-9]+)?')"
@@ -244,6 +264,8 @@ def _timestamp_projection(column: str, column_type: str, event_type: str) -> tup
         "tinyint", "smallint", "integer", "bigint", "hugeint",
         "utinyint", "usmallint", "uinteger", "ubigint", "float", "real", "double",
     }
+    if event_type == "pidstat" and normalized_type in unix_numeric_types:
+        return _pidstat_timestamp_projection(ref), "pidstat_epoch_or_filetime"
     if (column.casefold() in UNIX_EVENT_TIME_COLUMNS
             and event_type in UNIX_SECONDS_EVENT_TYPES
             and normalized_type in unix_numeric_types):

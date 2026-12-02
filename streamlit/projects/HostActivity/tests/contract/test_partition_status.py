@@ -30,7 +30,7 @@ class FakePartitionClient:
 class PartitionStatusTests(unittest.TestCase):
     def setUp(self):
         spec = importlib.util.spec_from_file_location(
-            "partition_chart_test_main", Path(__file__).with_name("main.py")
+            "partition_chart_test_main", Path(__file__).resolve().parents[2] / "main.py"
         )
         self.dashboard = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.dashboard)
@@ -43,7 +43,7 @@ class PartitionStatusTests(unittest.TestCase):
         chart = render.call_args.args[0].to_dict(validate=True)
         self.assertEqual(chart["encoding"]["x"]["type"], "nominal")
         self.assertEqual(chart["encoding"]["x"]["sort"], [day.isoformat() for day in days])
-        self.assertTrue(render.call_args.kwargs["use_container_width"])
+        self.assertEqual(render.call_args.kwargs["width"], "stretch")
 
     def test_full_compacted_day_reaches_one(self):
         cell = PartitionCell("raw_process", dt.date(2026, 11, 1), 24, 0, 0)

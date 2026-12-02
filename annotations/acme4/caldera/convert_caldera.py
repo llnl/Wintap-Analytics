@@ -1,4 +1,5 @@
 import sys
+import argparse
 from pathlib import Path
 from mdutils.mdutils import MdUtils
 import networkx as nx
@@ -6,10 +7,9 @@ import matplotlib.pyplot as plt
 
 from caldera_report_common import (
     load_report,
-    decode_if_base64,
     iter_hosts,
-    iter_links,
-    iter_steps,
+    iter_operation_steps,
+    step_command,
     sanitize_operation_name,
 )
 
@@ -95,7 +95,7 @@ def render_step(step, hostmap, markdown, source="legacy_links"):
     paw = step.get('paw') or step.get('host', 'N/A')
     hostname = hostmap.get(paw, paw)
     
-    cmd = decode_if_base64(step.get('plaintext_command') or step.get('command'))
+    cmd = step_command(step)
     
     attack_id = step.get('ability', {}).get('technique_id') or step.get('attack', {}).get('technique_id', 'N/A')
     technique_name = step.get('ability', {}).get('technique_name') or step.get('attack', {}).get('technique_name', 'N/A')
@@ -108,9 +108,15 @@ def render_step(step, hostmap, markdown, source="legacy_links"):
     if attack_id != 'N/A':
         url = f"https://attack.mitre.org/techniques/{attack_id.replace('.', '/')}"
         markdown.new_paragraph(f"**ATT&CK:** [{attack_id}]({url})")
-    markdown.new_paragraph(f"**Status:** `{'Success' if step.get('status') == 0 else 'Failed'}`")
+    status = step.get('status')
+    markdown.new_paragraph(f"**Status:** `{status}` ({'Success' if status == 0 else 'Not successful/unknown'})")
+    markdown.new_paragraph(f"**Link ID:** {step.get('link_id', step.get('id', 'N/A'))}")
     markdown.new_paragraph(f"**PID:** {step.get('pid', 'N/A')}")
-    markdown.new_paragraph(f"**Time:** {step.get('collect') or step.get('run', 'N/A')} → {step.get('finish', 'N/A')}")
+    markdown.new_paragraph(f"**Delegated:** {step.get('delegated', step.get('decide', 'N/A'))}")
+    markdown.new_paragraph(f"**Completed (run/finish):** {step.get('run', step.get('finish', 'N/A'))}")
+    markdown.new_paragraph(f"**Agent reported:** {step.get('agent_reported_time', 'N/A')}")
+    if step.get('output') is not None:
+        markdown.new_paragraph(f"**Output:**\n\n```text\n{step['output']}\n```")
     markdown.new_line()
 
 def generate_graph(data, hostmap, png_path: Path):
@@ -137,11 +143,11 @@ def generate_graph(data, hostmap, png_path: Path):
 
 def main():
     # Check if a file path is provided as a command-line argument
-    if len(sys.argv) < 2:
-        print("Usage: python convert_caldera.py <path_to_json_file>")
-        sys.exit(1)
-    
-    json_file_path = sys.argv[1]
+    parser = argparse.ArgumentParser(description="Render operation-scoped Caldera steps and agent graph")
+    parser.add_argument("report", type=Path)
+    parser.add_argument("--output-dir", type=Path, default=Path(__file__).resolve().parent / "reports")
+    args = parser.parse_args()
+    json_file_path = args.report
     try:
         data = load_report(json_file_path)
     except Exception as e:
@@ -150,7 +156,7 @@ def main():
     
     operation_name = sanitize_operation_name(data.get('name'))
 
-    out_dir = Path(__file__).resolve().parent / "reports"
+    out_dir = args.output_dir
     out_dir.mkdir(parents=True, exist_ok=True)
 
     md_path = out_dir / f"{operation_name}_caldera_report.md"
@@ -165,10 +171,7 @@ def main():
     
     markdown.new_header(1, "Execution Timeline")
     # Unified rendering for links
-    for link in iter_links(data):
-        render_step(link, hostmap, markdown, source="link")
-    
-    for step in iter_steps(data):
+    for step in iter_operation_steps(data):
         render_step(step, hostmap, markdown, source="step")
     
     generate_graph(data, hostmap, png_path)

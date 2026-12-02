@@ -1,32 +1,39 @@
 {
   "version": 2,
-  "version_hash": "d8BwWjVCHKRrBFrQZ0PeXcC7BVh61cNKevDkRPC6YuI=",
+  "version_hash": "j/MdbwJNypquatB2eGrrj6fCshOJ8k+cyW7W2+JazQI=",
   "engine_version": 11,
-  "name": "report_source",
+  "name": "caldera",
   "tables": {
     "_dlt_version": {
+      "name": "_dlt_version",
       "columns": {
         "version": {
+          "name": "version",
           "data_type": "bigint",
           "nullable": false
         },
         "engine_version": {
+          "name": "engine_version",
           "data_type": "bigint",
           "nullable": false
         },
         "inserted_at": {
+          "name": "inserted_at",
           "data_type": "timestamp",
           "nullable": false
         },
         "schema_name": {
+          "name": "schema_name",
           "data_type": "text",
           "nullable": false
         },
         "version_hash": {
+          "name": "version_hash",
           "data_type": "text",
           "nullable": false
         },
         "schema": {
+          "name": "schema",
           "data_type": "text",
           "nullable": false
         }
@@ -36,25 +43,31 @@
       "description": "Created by DLT. Tracks schema updates"
     },
     "_dlt_loads": {
+      "name": "_dlt_loads",
       "columns": {
         "load_id": {
+          "name": "load_id",
           "data_type": "text",
           "nullable": false,
           "precision": 64
         },
         "schema_name": {
+          "name": "schema_name",
           "data_type": "text",
           "nullable": true
         },
         "status": {
+          "name": "status",
           "data_type": "bigint",
           "nullable": false
         },
         "inserted_at": {
+          "name": "inserted_at",
           "data_type": "timestamp",
           "nullable": false
         },
         "schema_version_hash": {
+          "name": "schema_version_hash",
           "data_type": "text",
           "nullable": true
         }
@@ -66,77 +79,95 @@
     "raw_report": {
       "columns": {
         "name": {
+          "name": "name",
           "data_type": "text",
           "nullable": true
         },
         "start": {
+          "name": "start",
           "data_type": "timestamp",
           "nullable": true
         },
         "planner": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "adversary__adversary_id": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "adversary__name": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "adversary__description": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "adversary__objective": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "adversary__has_repeatable_abilities": {
-          "data_type": "bool",
-          "nullable": true
-        },
-        "adversary__plugin": {
+          "name": "planner",
           "data_type": "text",
           "nullable": true
         },
         "jitter": {
+          "name": "jitter",
           "data_type": "text",
           "nullable": true
         },
         "objectives__id": {
+          "name": "objectives__id",
           "data_type": "text",
           "nullable": true
         },
         "objectives__name": {
+          "name": "objectives__name",
           "data_type": "text",
           "nullable": true
         },
         "objectives__description": {
+          "name": "objectives__description",
           "data_type": "text",
           "nullable": true
         },
         "objectives__percentage": {
-          "data_type": "bigint",
+          "name": "objectives__percentage",
+          "data_type": "double",
+          "nullable": true
+        },
+        "adversary__adversary_id": {
+          "name": "adversary__adversary_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        "adversary__name": {
+          "name": "adversary__name",
+          "data_type": "text",
+          "nullable": true
+        },
+        "adversary__description": {
+          "name": "adversary__description",
+          "data_type": "text",
+          "nullable": true
+        },
+        "adversary__objective": {
+          "name": "adversary__objective",
+          "data_type": "text",
+          "nullable": true
+        },
+        "adversary__has_repeatable_abilities": {
+          "name": "adversary__has_repeatable_abilities",
+          "data_type": "bool",
+          "nullable": true
+        },
+        "adversary__plugin": {
+          "name": "adversary__plugin",
+          "data_type": "text",
           "nullable": true
         },
         "_dlt_load_id": {
+          "name": "_dlt_load_id",
           "data_type": "text",
           "nullable": false
         },
         "_dlt_id": {
+          "name": "_dlt_id",
           "data_type": "text",
           "nullable": false,
           "unique": true,
           "row_key": true
         },
         "finish": {
-          "nullable": true,
-          "data_type": "timestamp"
+          "name": "finish",
+          "data_type": "timestamp",
+          "nullable": true
         }
       },
       "write_disposition": "replace",
+      "name": "raw_report",
       "resource": "raw_report",
       "x-normalizer": {
         "seen-data": true
@@ -145,35 +176,43 @@
     "_dlt_pipeline_state": {
       "columns": {
         "version": {
+          "name": "version",
           "data_type": "bigint",
           "nullable": false
         },
         "engine_version": {
+          "name": "engine_version",
           "data_type": "bigint",
           "nullable": false
         },
         "pipeline_name": {
+          "name": "pipeline_name",
           "data_type": "text",
           "nullable": false
         },
         "state": {
+          "name": "state",
           "data_type": "text",
           "nullable": false
         },
         "created_at": {
+          "name": "created_at",
           "data_type": "timestamp",
           "nullable": false
         },
         "version_hash": {
+          "name": "version_hash",
           "data_type": "text",
           "nullable": true
         },
         "_dlt_load_id": {
+          "name": "_dlt_load_id",
           "data_type": "text",
           "nullable": false,
           "precision": 64
         },
         "_dlt_id": {
+          "name": "_dlt_id",
           "data_type": "text",
           "nullable": false,
           "unique": true,
@@ -182,119 +221,148 @@
       },
       "write_disposition": "append",
       "file_format": "preferred",
+      "name": "_dlt_pipeline_state",
       "resource": "_dlt_pipeline_state",
       "x-normalizer": {
         "seen-data": true
       }
     },
     "raw_report__host_group": {
+      "name": "raw_report__host_group",
       "columns": {
         "paw": {
+          "name": "paw",
           "data_type": "text",
           "nullable": true
         },
         "sleep_min": {
+          "name": "sleep_min",
           "data_type": "bigint",
           "nullable": true
         },
         "sleep_max": {
+          "name": "sleep_max",
           "data_type": "bigint",
           "nullable": true
         },
         "watchdog": {
+          "name": "watchdog",
           "data_type": "bigint",
           "nullable": true
         },
         "group": {
+          "name": "group",
           "data_type": "text",
           "nullable": true
         },
         "architecture": {
+          "name": "architecture",
           "data_type": "text",
           "nullable": true
         },
         "platform": {
+          "name": "platform",
           "data_type": "text",
           "nullable": true
         },
         "server": {
+          "name": "server",
           "data_type": "text",
           "nullable": true
         },
         "upstream_dest": {
+          "name": "upstream_dest",
           "data_type": "text",
           "nullable": true
         },
         "username": {
+          "name": "username",
           "data_type": "text",
           "nullable": true
         },
         "location": {
+          "name": "location",
           "data_type": "text",
           "nullable": true
         },
         "pid": {
+          "name": "pid",
           "data_type": "bigint",
           "nullable": true
         },
         "ppid": {
+          "name": "ppid",
           "data_type": "bigint",
           "nullable": true
         },
         "trusted": {
+          "name": "trusted",
           "data_type": "bool",
           "nullable": true
         },
         "privilege": {
+          "name": "privilege",
           "data_type": "text",
           "nullable": true
         },
         "exe_name": {
+          "name": "exe_name",
           "data_type": "text",
           "nullable": true
         },
         "host": {
+          "name": "host",
           "data_type": "text",
           "nullable": true
         },
         "contact": {
+          "name": "contact",
           "data_type": "text",
           "nullable": true
         },
         "origin_link_id": {
+          "name": "origin_link_id",
           "data_type": "text",
           "nullable": true
         },
         "deadman_enabled": {
+          "name": "deadman_enabled",
           "data_type": "bool",
           "nullable": true
         },
         "display_name": {
+          "name": "display_name",
           "data_type": "text",
           "nullable": true
         },
         "created": {
+          "name": "created",
           "data_type": "timestamp",
           "nullable": true
         },
         "last_seen": {
+          "name": "last_seen",
           "data_type": "timestamp",
           "nullable": true
         },
         "pending_contact": {
+          "name": "pending_contact",
           "data_type": "text",
           "nullable": true
         },
         "_dlt_parent_id": {
+          "name": "_dlt_parent_id",
           "data_type": "text",
           "nullable": false,
           "parent_key": true
         },
         "_dlt_list_idx": {
+          "name": "_dlt_list_idx",
           "data_type": "bigint",
           "nullable": false
         },
         "_dlt_id": {
+          "name": "_dlt_id",
           "data_type": "text",
           "nullable": false,
           "unique": true,
@@ -307,21 +375,26 @@
       }
     },
     "raw_report__host_group__executors": {
+      "name": "raw_report__host_group__executors",
       "columns": {
         "value": {
+          "name": "value",
           "data_type": "text",
           "nullable": true
         },
         "_dlt_parent_id": {
+          "name": "_dlt_parent_id",
           "data_type": "text",
           "nullable": false,
           "parent_key": true
         },
         "_dlt_list_idx": {
+          "name": "_dlt_list_idx",
           "data_type": "bigint",
           "nullable": false
         },
         "_dlt_id": {
+          "name": "_dlt_id",
           "data_type": "text",
           "nullable": false,
           "unique": true,
@@ -334,21 +407,26 @@
       }
     },
     "raw_report__host_group__available_contacts": {
+      "name": "raw_report__host_group__available_contacts",
       "columns": {
         "value": {
+          "name": "value",
           "data_type": "text",
           "nullable": true
         },
         "_dlt_parent_id": {
+          "name": "_dlt_parent_id",
           "data_type": "text",
           "nullable": false,
           "parent_key": true
         },
         "_dlt_list_idx": {
+          "name": "_dlt_list_idx",
           "data_type": "bigint",
           "nullable": false
         },
         "_dlt_id": {
+          "name": "_dlt_id",
           "data_type": "text",
           "nullable": false,
           "unique": true,
@@ -361,21 +439,26 @@
       }
     },
     "raw_report__host_group__host_ip_addrs": {
+      "name": "raw_report__host_group__host_ip_addrs",
       "columns": {
         "value": {
+          "name": "value",
           "data_type": "text",
           "nullable": true
         },
         "_dlt_parent_id": {
+          "name": "_dlt_parent_id",
           "data_type": "text",
           "nullable": false,
           "parent_key": true
         },
         "_dlt_list_idx": {
+          "name": "_dlt_list_idx",
           "data_type": "bigint",
           "nullable": false
         },
         "_dlt_id": {
+          "name": "_dlt_id",
           "data_type": "text",
           "nullable": false,
           "unique": true,
@@ -388,173 +471,186 @@
       }
     },
     "raw_report__host_group__links": {
+      "name": "raw_report__host_group__links",
       "columns": {
         "id": {
+          "name": "id",
           "data_type": "text",
           "nullable": true
         },
         "paw": {
+          "name": "paw",
           "data_type": "text",
           "nullable": true
         },
         "command": {
+          "name": "command",
           "data_type": "text",
           "nullable": true
         },
         "plaintext_command": {
+          "name": "plaintext_command",
           "data_type": "text",
           "nullable": true
         },
         "status": {
+          "name": "status",
           "data_type": "bigint",
           "nullable": true
         },
         "score": {
+          "name": "score",
           "data_type": "bigint",
           "nullable": true
         },
         "jitter": {
+          "name": "jitter",
           "data_type": "bigint",
           "nullable": true
         },
         "decide": {
+          "name": "decide",
           "data_type": "timestamp",
           "nullable": true
         },
         "pin": {
+          "name": "pin",
           "data_type": "bigint",
           "nullable": true
         },
         "pid": {
+          "name": "pid",
           "data_type": "text",
           "nullable": true
         },
         "unique": {
+          "name": "unique",
           "data_type": "text",
           "nullable": true
         },
         "collect": {
+          "name": "collect",
           "data_type": "timestamp",
           "nullable": true
         },
         "finish": {
+          "name": "finish",
           "data_type": "timestamp",
           "nullable": true
         },
-        "ability__ability_id": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "ability__tactic": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "ability__technique_name": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "ability__technique_id": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "ability__name": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "ability__description": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "ability__privilege": {
-          "nullable": true,
-          "x-normalizer": {
-            "seen-null-first": true
-          }
-        },
-        "ability__repeatable": {
-          "data_type": "bool",
-          "nullable": true
-        },
-        "ability__singleton": {
-          "data_type": "bool",
-          "nullable": true
-        },
-        "ability__plugin": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "ability__delete_payload": {
-          "data_type": "bool",
-          "nullable": true
-        },
-        "executor__name": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "executor__platform": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "executor__command": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "executor__code": {
-          "nullable": true,
-          "x-normalizer": {
-            "seen-null-first": true
-          }
-        },
-        "executor__language": {
-          "nullable": true,
-          "x-normalizer": {
-            "seen-null-first": true
-          }
-        },
-        "executor__build_target": {
-          "nullable": true,
-          "x-normalizer": {
-            "seen-null-first": true
-          }
-        },
-        "executor__timeout": {
-          "data_type": "bigint",
-          "nullable": true
-        },
         "cleanup": {
-          "data_type": "bigint",
-          "nullable": true
-        },
-        "visibility__score": {
+          "name": "cleanup",
           "data_type": "bigint",
           "nullable": true
         },
         "host": {
+          "name": "host",
           "data_type": "text",
           "nullable": true
         },
         "output": {
+          "name": "output",
           "data_type": "text",
           "nullable": true
         },
         "deadman": {
+          "name": "deadman",
           "data_type": "bool",
           "nullable": true
         },
         "agent_reported_time": {
+          "name": "agent_reported_time",
           "data_type": "timestamp",
           "nullable": true
         },
+        "visibility__score": {
+          "name": "visibility__score",
+          "data_type": "bigint",
+          "nullable": true
+        },
+        "executor__name": {
+          "name": "executor__name",
+          "data_type": "text",
+          "nullable": true
+        },
+        "executor__platform": {
+          "name": "executor__platform",
+          "data_type": "text",
+          "nullable": true
+        },
+        "executor__command": {
+          "name": "executor__command",
+          "data_type": "text",
+          "nullable": true
+        },
+        "executor__timeout": {
+          "name": "executor__timeout",
+          "data_type": "bigint",
+          "nullable": true
+        },
+        "ability__ability_id": {
+          "name": "ability__ability_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        "ability__tactic": {
+          "name": "ability__tactic",
+          "data_type": "text",
+          "nullable": true
+        },
+        "ability__technique_name": {
+          "name": "ability__technique_name",
+          "data_type": "text",
+          "nullable": true
+        },
+        "ability__technique_id": {
+          "name": "ability__technique_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        "ability__name": {
+          "name": "ability__name",
+          "data_type": "text",
+          "nullable": true
+        },
+        "ability__description": {
+          "name": "ability__description",
+          "data_type": "text",
+          "nullable": true
+        },
+        "ability__repeatable": {
+          "name": "ability__repeatable",
+          "data_type": "bool",
+          "nullable": true
+        },
+        "ability__singleton": {
+          "name": "ability__singleton",
+          "data_type": "bool",
+          "nullable": true
+        },
+        "ability__plugin": {
+          "name": "ability__plugin",
+          "data_type": "text",
+          "nullable": true
+        },
+        "ability__delete_payload": {
+          "name": "ability__delete_payload",
+          "data_type": "bool",
+          "nullable": true
+        },
         "_dlt_parent_id": {
+          "name": "_dlt_parent_id",
           "data_type": "text",
           "nullable": false,
           "parent_key": true
         },
         "_dlt_list_idx": {
+          "name": "_dlt_list_idx",
           "data_type": "bigint",
           "nullable": false
         },
         "_dlt_id": {
+          "name": "_dlt_id",
           "data_type": "text",
           "nullable": false,
           "unique": true,
@@ -567,51 +663,41 @@
       }
     },
     "raw_report__host_group__links__ability__executors": {
+      "name": "raw_report__host_group__links__ability__executors",
       "columns": {
         "name": {
+          "name": "name",
           "data_type": "text",
           "nullable": true
         },
         "platform": {
+          "name": "platform",
           "data_type": "text",
           "nullable": true
         },
         "command": {
+          "name": "command",
           "data_type": "text",
           "nullable": true
         },
-        "code": {
-          "nullable": true,
-          "x-normalizer": {
-            "seen-null-first": true
-          }
-        },
-        "language": {
-          "nullable": true,
-          "x-normalizer": {
-            "seen-null-first": true
-          }
-        },
-        "build_target": {
-          "nullable": true,
-          "x-normalizer": {
-            "seen-null-first": true
-          }
-        },
         "timeout": {
+          "name": "timeout",
           "data_type": "bigint",
           "nullable": true
         },
         "_dlt_parent_id": {
+          "name": "_dlt_parent_id",
           "data_type": "text",
           "nullable": false,
           "parent_key": true
         },
         "_dlt_list_idx": {
+          "name": "_dlt_list_idx",
           "data_type": "bigint",
           "nullable": false
         },
         "_dlt_id": {
+          "name": "_dlt_id",
           "data_type": "text",
           "nullable": false,
           "unique": true,
@@ -624,21 +710,26 @@
       }
     },
     "raw_report__host_group__links__ability__buckets": {
+      "name": "raw_report__host_group__links__ability__buckets",
       "columns": {
         "value": {
+          "name": "value",
           "data_type": "text",
           "nullable": true
         },
         "_dlt_parent_id": {
+          "name": "_dlt_parent_id",
           "data_type": "text",
           "nullable": false,
           "parent_key": true
         },
         "_dlt_list_idx": {
+          "name": "_dlt_list_idx",
           "data_type": "bigint",
           "nullable": false
         },
         "_dlt_id": {
+          "name": "_dlt_id",
           "data_type": "text",
           "nullable": false,
           "unique": true,
@@ -651,21 +742,26 @@
       }
     },
     "raw_report__steps": {
+      "name": "raw_report__steps",
       "columns": {
         "paw": {
+          "name": "paw",
           "data_type": "text",
           "nullable": true
         },
         "_dlt_parent_id": {
+          "name": "_dlt_parent_id",
           "data_type": "text",
           "nullable": false,
           "parent_key": true
         },
         "_dlt_list_idx": {
+          "name": "_dlt_list_idx",
           "data_type": "bigint",
           "nullable": false
         },
         "_dlt_id": {
+          "name": "_dlt_id",
           "data_type": "text",
           "nullable": false,
           "unique": true,
@@ -678,93 +774,116 @@
       }
     },
     "raw_report__steps__steps": {
+      "name": "raw_report__steps__steps",
       "columns": {
         "link_id": {
+          "name": "link_id",
           "data_type": "text",
           "nullable": true
         },
         "ability_id": {
+          "name": "ability_id",
           "data_type": "text",
           "nullable": true
         },
         "command": {
+          "name": "command",
           "data_type": "text",
           "nullable": true
         },
         "plaintext_command": {
+          "name": "plaintext_command",
           "data_type": "text",
           "nullable": true
         },
         "delegated": {
+          "name": "delegated",
           "data_type": "timestamp",
           "nullable": true
         },
         "run": {
+          "name": "run",
           "data_type": "timestamp",
           "nullable": true
         },
         "status": {
+          "name": "status",
           "data_type": "bigint",
           "nullable": true
         },
         "platform": {
+          "name": "platform",
           "data_type": "text",
           "nullable": true
         },
         "executor": {
+          "name": "executor",
           "data_type": "text",
           "nullable": true
         },
         "pid": {
+          "name": "pid",
           "data_type": "bigint",
           "nullable": true
         },
         "description": {
+          "name": "description",
           "data_type": "text",
           "nullable": true
         },
         "name": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "attack__tactic": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "attack__technique_name": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "attack__technique_id": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "output__stdout": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "output__stderr": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "output__exit_code": {
+          "name": "name",
           "data_type": "text",
           "nullable": true
         },
         "agent_reported_time": {
+          "name": "agent_reported_time",
           "data_type": "timestamp",
           "nullable": true
         },
+        "output__stdout": {
+          "name": "output__stdout",
+          "data_type": "text",
+          "nullable": true
+        },
+        "output__stderr": {
+          "name": "output__stderr",
+          "data_type": "text",
+          "nullable": true
+        },
+        "output__exit_code": {
+          "name": "output__exit_code",
+          "data_type": "text",
+          "nullable": true
+        },
+        "attack__tactic": {
+          "name": "attack__tactic",
+          "data_type": "text",
+          "nullable": true
+        },
+        "attack__technique_name": {
+          "name": "attack__technique_name",
+          "data_type": "text",
+          "nullable": true
+        },
+        "attack__technique_id": {
+          "name": "attack__technique_id",
+          "data_type": "text",
+          "nullable": true
+        },
         "_dlt_parent_id": {
+          "name": "_dlt_parent_id",
           "data_type": "text",
           "nullable": false,
           "parent_key": true
         },
         "_dlt_list_idx": {
+          "name": "_dlt_list_idx",
           "data_type": "bigint",
           "nullable": false
         },
         "_dlt_id": {
+          "name": "_dlt_id",
           "data_type": "text",
           "nullable": false,
           "unique": true,
@@ -776,128 +895,72 @@
         "seen-data": true
       }
     },
-    "raw_report__adversary__atomic_ordering": {
-      "columns": {
-        "value": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "_dlt_parent_id": {
-          "data_type": "text",
-          "nullable": false,
-          "parent_key": true
-        },
-        "_dlt_list_idx": {
-          "data_type": "bigint",
-          "nullable": false
-        },
-        "_dlt_id": {
-          "data_type": "text",
-          "nullable": false,
-          "unique": true,
-          "row_key": true
-        }
-      },
-      "parent": "raw_report",
-      "x-normalizer": {
-        "seen-data": true
-      }
-    },
-    "raw_report__objectives__goals": {
-      "columns": {
-        "target": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "value": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "count": {
-          "data_type": "bigint",
-          "nullable": true
-        },
-        "operator": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "achieved": {
-          "data_type": "bool",
-          "nullable": true
-        },
-        "_dlt_parent_id": {
-          "data_type": "text",
-          "nullable": false,
-          "parent_key": true
-        },
-        "_dlt_list_idx": {
-          "data_type": "bigint",
-          "nullable": false
-        },
-        "_dlt_id": {
-          "data_type": "text",
-          "nullable": false,
-          "unique": true,
-          "row_key": true
-        }
-      },
-      "parent": "raw_report",
-      "x-normalizer": {
-        "seen-data": true
-      }
-    },
     "raw_report__facts": {
+      "name": "raw_report__facts",
       "columns": {
         "unique": {
+          "name": "unique",
           "data_type": "text",
           "nullable": true
         },
         "trait": {
+          "name": "trait",
           "data_type": "text",
           "nullable": true
         },
         "name": {
+          "name": "name",
           "data_type": "text",
           "nullable": true
         },
         "value": {
+          "name": "value",
           "data_type": "text",
           "nullable": true
         },
         "created": {
+          "name": "created",
           "data_type": "timestamp",
           "nullable": true
         },
         "score": {
+          "name": "score",
           "data_type": "bigint",
           "nullable": true
         },
         "source": {
+          "name": "source",
           "data_type": "text",
           "nullable": true
         },
         "origin_type": {
+          "name": "origin_type",
           "data_type": "text",
           "nullable": true
         },
         "limit_count": {
+          "name": "limit_count",
           "data_type": "bigint",
           "nullable": true
         },
         "technique_id": {
+          "name": "technique_id",
           "data_type": "text",
           "nullable": true
         },
         "_dlt_parent_id": {
+          "name": "_dlt_parent_id",
           "data_type": "text",
           "nullable": false,
           "parent_key": true
         },
         "_dlt_list_idx": {
+          "name": "_dlt_list_idx",
           "data_type": "bigint",
           "nullable": false
         },
         "_dlt_id": {
+          "name": "_dlt_id",
           "data_type": "text",
           "nullable": false,
           "unique": true,
@@ -910,48 +973,26 @@
       }
     },
     "raw_report__facts__links": {
+      "name": "raw_report__facts__links",
       "columns": {
         "value": {
+          "name": "value",
           "data_type": "text",
           "nullable": true
         },
         "_dlt_parent_id": {
+          "name": "_dlt_parent_id",
           "data_type": "text",
           "nullable": false,
           "parent_key": true
         },
         "_dlt_list_idx": {
+          "name": "_dlt_list_idx",
           "data_type": "bigint",
           "nullable": false
         },
         "_dlt_id": {
-          "data_type": "text",
-          "nullable": false,
-          "unique": true,
-          "row_key": true
-        }
-      },
-      "parent": "raw_report__facts",
-      "x-normalizer": {
-        "seen-data": true
-      }
-    },
-    "raw_report__facts__relationships": {
-      "columns": {
-        "value": {
-          "data_type": "text",
-          "nullable": true
-        },
-        "_dlt_parent_id": {
-          "data_type": "text",
-          "nullable": false,
-          "parent_key": true
-        },
-        "_dlt_list_idx": {
-          "data_type": "bigint",
-          "nullable": false
-        },
-        "_dlt_id": {
+          "name": "_dlt_id",
           "data_type": "text",
           "nullable": false,
           "unique": true,
@@ -964,21 +1005,26 @@
       }
     },
     "raw_report__facts__collected_by": {
+      "name": "raw_report__facts__collected_by",
       "columns": {
         "value": {
+          "name": "value",
           "data_type": "text",
           "nullable": true
         },
         "_dlt_parent_id": {
+          "name": "_dlt_parent_id",
           "data_type": "text",
           "nullable": false,
           "parent_key": true
         },
         "_dlt_list_idx": {
+          "name": "_dlt_list_idx",
           "data_type": "bigint",
           "nullable": false
         },
         "_dlt_id": {
+          "name": "_dlt_id",
           "data_type": "text",
           "nullable": false,
           "unique": true,
@@ -991,21 +1037,26 @@
       }
     },
     "raw_report__skipped_abilities": {
+      "name": "raw_report__skipped_abilities",
       "columns": {
         "paw": {
+          "name": "paw",
           "data_type": "text",
           "nullable": true
         },
         "_dlt_parent_id": {
+          "name": "_dlt_parent_id",
           "data_type": "text",
           "nullable": false,
           "parent_key": true
         },
         "_dlt_list_idx": {
+          "name": "_dlt_list_idx",
           "data_type": "bigint",
           "nullable": false
         },
         "_dlt_id": {
+          "name": "_dlt_id",
           "data_type": "text",
           "nullable": false,
           "unique": true,
@@ -1017,41 +1068,86 @@
         "seen-data": true
       }
     },
-    "raw_report__skipped_abilities__abilities": {
+    "raw_report__objectives__goals": {
+      "name": "raw_report__objectives__goals",
       "columns": {
-        "reason": {
+        "target": {
+          "name": "target",
           "data_type": "text",
           "nullable": true
         },
-        "reason_id": {
+        "value": {
+          "name": "value",
+          "data_type": "text",
+          "nullable": true
+        },
+        "count": {
+          "name": "count",
           "data_type": "bigint",
           "nullable": true
         },
-        "ability_id": {
+        "operator": {
+          "name": "operator",
           "data_type": "text",
           "nullable": true
         },
-        "ability_name": {
-          "data_type": "text",
+        "achieved": {
+          "name": "achieved",
+          "data_type": "bool",
           "nullable": true
         },
         "_dlt_parent_id": {
+          "name": "_dlt_parent_id",
           "data_type": "text",
           "nullable": false,
           "parent_key": true
         },
         "_dlt_list_idx": {
+          "name": "_dlt_list_idx",
           "data_type": "bigint",
           "nullable": false
         },
         "_dlt_id": {
+          "name": "_dlt_id",
           "data_type": "text",
           "nullable": false,
           "unique": true,
           "row_key": true
         }
       },
-      "parent": "raw_report__skipped_abilities",
+      "parent": "raw_report",
+      "x-normalizer": {
+        "seen-data": true
+      }
+    },
+    "raw_report__adversary__atomic_ordering": {
+      "name": "raw_report__adversary__atomic_ordering",
+      "columns": {
+        "value": {
+          "name": "value",
+          "data_type": "text",
+          "nullable": true
+        },
+        "_dlt_parent_id": {
+          "name": "_dlt_parent_id",
+          "data_type": "text",
+          "nullable": false,
+          "parent_key": true
+        },
+        "_dlt_list_idx": {
+          "name": "_dlt_list_idx",
+          "data_type": "bigint",
+          "nullable": false
+        },
+        "_dlt_id": {
+          "name": "_dlt_id",
+          "data_type": "text",
+          "nullable": false,
+          "unique": true,
+          "row_key": true
+        }
+      },
+      "parent": "raw_report",
       "x-normalizer": {
         "seen-data": true
       }
@@ -1090,7 +1186,7 @@
     }
   },
   "previous_hashes": [
-    "KruNg8qlfy/4we9A8EC41oqGKwG1RCzAq1Mehk22VeY=",
-    "U09Ue17lzbkwJcfdndS6Ayi8RQYJzS6m2mX30rEet1I="
+    "rW9NL/EHGNC1tlgIjIgQiObhzcF/TvdPXJM+8rlMc5c=",
+    "4WRUKIjsgb5u8LRBPGZO8YxuDp6vheOMKmZUPb0AleE="
   ]
 }
