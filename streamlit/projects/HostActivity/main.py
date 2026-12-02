@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import datetime as dt
+import tempfile
 import time
 from dataclasses import replace
+from pathlib import Path
 
 import altair as alt
 import pandas as pd
 import streamlit as st
+import telemetry_explorer
 
 from file_metadata import aggregate_file_metadata
 from host_inventory import (
@@ -36,18 +39,80 @@ from s3_source import (
 )
 from status_views import LIVE_WARNING, render as render_status_view
 from telemetry_explorer import (
-    DEFAULT_PARTITIONS,
     MAX_DETAIL_ROWS,
+    MAX_DETAIL_GROUPS,
+    DEFAULT_SNAPSHOT_TIMEOUT_SECONDS,
+    MAX_SNAPSHOT_TIMEOUT_SECONDS,
+    MAX_USERNAME_OPTIONS,
+    MIN_SNAPSHOT_TIMEOUT_SECONDS,
     configure_connection,
+    create_process_snapshot,
+    distinct_process_usernames,
     discover_process_files,
     inspect_process_schema,
-    latest_partition_window,
-    query_details,
+    query_details_for_groups,
     query_summary,
+    remove_process_snapshot,
+    summarize_process_snapshot,
+    transpose_process_details,
 )
 
 
 UTC = dt.timezone.utc
+
+
+def _start_telemetry_duckdb_ui(snapshot_path):
+    return telemetry_explorer.start_duckdb_ui(snapshot_path)
+
+
+def _stop_telemetry_duckdb_ui():
+    connection = st.session_state.pop("telemetry_duckdb_ui_connection", None)
+    if connection is not None:
+        telemetry_explorer.stop_duckdb_ui(connection)
+    st.session_state.pop("telemetry_duckdb_ui_snapshot_path", None)
+    st.session_state.pop("telemetry_duckdb_ui_url", None)
+
+
+def _reset_telemetry_username_filter():
+    st.session_state["telemetry_username"] = "All usernames"
+
+
+def _ensure_snapshot_username_options(snapshot):
+    """Backfill dropdown options for snapshots created before username options were cached."""
+    if not snapshot or "username_options" in snapshot or not snapshot.get("path"):
+        return snapshot
+    con = None
+    try:
+        import duckdb
+
+        con = duckdb.connect(database=":memory:")
+        configure_connection(con)
+        paths = (snapshot["path"],)
+        projection = inspect_process_schema(con, paths)
+        options, truncated = distinct_process_usernames(con, paths, projection)
+        updated = {
+            **snapshot,
+            "username_options": options,
+            "username_options_truncated": truncated,
+        }
+        st.session_state["telemetry_local_snapshot"] = updated
+        if st.session_state.get("telemetry_username", "All usernames") not in {
+            "All usernames", *options
+        }:
+            st.session_state["telemetry_username"] = "All usernames"
+        return updated
+    except Exception:
+        updated = {
+            **snapshot,
+            "username_options": (),
+            "username_options_truncated": False,
+            "username_options_error": "Username options could not be loaded from the local snapshot.",
+        }
+        st.session_state["telemetry_local_snapshot"] = updated
+        return updated
+    finally:
+        if con is not None:
+            con.close()
 
 
 def _iso(value):
@@ -529,23 +594,29 @@ def _render_host_inventory(settings):
 def _render_telemetry_explorer(settings):
     st.subheader("Telemetry Explorer")
     st.caption(
-        "Manually search raw_process observations in the latest UTC hourPK partitions. "
-        "The current hour is included and may be partial; this is a raw-row point query, not a completeness check."
+        "First snapshot raw_process observations for an exact UTC interval and selected hosts; "
+        "then run repeated queries against that local Parquet snapshot. Discovery uses whole hourPK partitions."
     )
     if settings is None:
-        st.info("Configure the raw_sensor dataset and AWS access before searching telemetry.")
+        st.info("Configure the raw_sensor dataset and AWS access before creating a telemetry snapshot.")
         return
 
+    control_snapshot = _ensure_snapshot_username_options(
+        st.session_state.get("telemetry_local_snapshot")
+    ) or {}
+    username_options = tuple(control_snapshot.get("username_options", ()))
+    username_options_truncated = bool(control_snapshot.get("username_options_truncated", False))
+
     now = dt.datetime.now(UTC)
+    default_end = now.replace(tzinfo=None, second=0, microsecond=0)
+    default_start = (now - dt.timedelta(minutes=30)).replace(tzinfo=None, second=0, microsecond=0)
     with st.sidebar:
-        st.subheader("Telemetry Explorer query")
-        partition_count_value = st.number_input(
-            "Latest UTC hourPK partitions",
-            min_value=1,
-            value=DEFAULT_PARTITIONS,
-            step=1,
-            key="telemetry_partition_count",
-            help="Includes the current, possibly partial hour. No product-level maximum is imposed; source limits still apply.",
+        st.subheader("1. Create local snapshot")
+        snapshot_start_value = st.datetime_input(
+            "Snapshot start (UTC)", value=default_start, key="telemetry_snapshot_start", step=60
+        )
+        snapshot_end_value = st.datetime_input(
+            "Snapshot end (UTC)", value=default_end, key="telemetry_snapshot_end", step=60
         )
         host_options = tuple(sorted(
             set(st.session_state.get("telemetry_host_options", ()))
@@ -558,21 +629,64 @@ def _render_telemetry_explorer(settings):
             accept_new_options=True,
             bind="query-params",
             persist_state="session",
-            help="Choose discovered hosts or type one or more exact hostnames. Leaving this empty searches all hosts.",
+            help=(
+                "Choose discovered hosts or type a hostname substring; matches are case-insensitive "
+                "and use implicit wildcards on both sides. Leaving this empty snapshots all hosts."
+            ),
         )
+        snapshot_timeout = st.slider(
+            "Snapshot build timeout (seconds)",
+            min_value=MIN_SNAPSHOT_TIMEOUT_SECONDS,
+            max_value=MAX_SNAPSHOT_TIMEOUT_SECONDS,
+            value=DEFAULT_SNAPSHOT_TIMEOUT_SECONDS,
+            step=30,
+            key="telemetry_snapshot_timeout",
+            help="Maximum time for DuckDB to filter source Parquet and write the local snapshot.",
+        )
+        if not selected_hosts:
+            st.warning("No hosts selected: the local snapshot will include every host in the chosen UTC interval.")
+        snapshot_button = st.button(
+            "Create / refresh local snapshot", type="primary", width="stretch",
+            key="telemetry_snapshot", on_click=_reset_telemetry_username_filter,
+        )
+        clear_button = st.button(
+            "Clear local snapshot", width="stretch", key="telemetry_clear_snapshot",
+            on_click=_reset_telemetry_username_filter,
+        )
+        st.caption("This step lists and reads S3 once. Exact UTC bounds select rows; discovery uses intersecting whole hourPK partitions.")
+        st.subheader("2. Query local snapshot")
         pid_filter = st.text_input("PID", key="telemetry_pid", placeholder="Exact PID or glob pattern")
         process_filter = st.text_input("Process name", key="telemetry_process_name", placeholder="Supports * and ?")
         args_filter = st.text_input("Args / command line", key="telemetry_args", placeholder="Supports * and ?")
-        user_filter = st.text_input("User name", key="telemetry_username", placeholder="Supports * and ?")
-        search = st.button("Search raw_process", type="primary", width="stretch", key="telemetry_search")
-        st.caption("Changing filters does not read S3. Search runs the query explicitly.")
-    if not selected_hosts:
-        st.warning("No hostnames are selected. This search will span all hosts and may take longer; configured file, group, memory, temporary-storage, and time limits apply.")
+        user_options = ("All usernames", *username_options)
+        selected_username = st.selectbox(
+            "User name",
+            user_options,
+            key="telemetry_username",
+            help="Choose one username from the current local snapshot, or leave the filter at All usernames.",
+            disabled=not username_options,
+        )
+        if username_options_truncated:
+            st.caption(f"Username list is limited to the first {MAX_USERNAME_OPTIONS:,} distinct values.")
+        if control_snapshot.get("username_options_error"):
+            st.caption(control_snapshot["username_options_error"])
+        search = st.button("Search local snapshot", width="stretch", key="telemetry_search")
+        st.caption("Filter edits and local searches do not access S3.")
 
-    try:
-        start, end = latest_partition_window(int(partition_count_value), now=now)
-    except (TypeError, ValueError) as exc:
-        st.error(str(exc))
+    if clear_button:
+        _stop_telemetry_duckdb_ui()
+        remove_process_snapshot(st.session_state.pop("telemetry_local_snapshot", None))
+        st.session_state.pop("telemetry_explorer_snapshot", None)
+        st.session_state.pop("telemetry_detail_snapshot", None)
+        st.session_state.pop("telemetry_snapshot_error", None)
+
+    if snapshot_start_value is None or snapshot_end_value is None:
+        st.error("Set both snapshot interval boundaries.")
+        return
+    start = snapshot_start_value.replace(tzinfo=UTC)
+    end = snapshot_end_value.replace(tzinfo=UTC)
+    if end <= start:
+        st.error("Snapshot end must be after snapshot start.")
         return
     range_key = f"{start.isoformat()}/{end.isoformat()}"
     filters = {
@@ -580,7 +694,8 @@ def _render_telemetry_explorer(settings):
         "pid": pid_filter.strip(),
         "process_name": process_filter.strip(),
         "args": args_filter.strip(),
-        "username": user_filter.strip(),
+        "username": "" if selected_username == "All usernames" else selected_username,
+        "username_exact": selected_username != "All usernames",
     }
     query_key = (
         settings.fingerprint,
@@ -590,169 +705,387 @@ def _render_telemetry_explorer(settings):
         filters["process_name"],
         filters["args"],
         filters["username"],
+        filters["username_exact"],
     )
 
-    if search:
-        st.session_state.pop("telemetry_explorer_snapshot", None)
-        st.session_state.pop("telemetry_detail_snapshot", None)
-        snapshot = None
+    if snapshot_button:
+        st.session_state.pop("telemetry_snapshot_error", None)
+        new_snapshot = None
+        temp_dir = None
         con = None
-        client = None
         started = time.perf_counter()
-        status = st.status("Searching raw_process partitions", expanded=True)
+        discovery_seconds = 0.0
+        materialization_seconds = 0.0
+        status = st.status("Creating local raw_process snapshot", expanded=True)
         try:
-            status.write("Listing only the selected raw_process dayPK/hourPK partitions…")
+            status.write("Listing raw_process files in the intersecting UTC hourPK partitions…")
             con = open_connection(settings)
             configure_connection(con)
+            discovery_started = time.perf_counter()
             paths = discover_process_files(con, settings, start, end)
-            if not paths:
-                snapshot = {
-                    "settings_fingerprint": settings.fingerprint,
-                    "query_key": query_key,
-                    "start": start.isoformat(),
-                    "end": end.isoformat(),
-                    "paths": (),
-                    "projection": None,
-                    "summary": (),
-                    "error": None,
-                    "elapsed_seconds": 0,
-                }
-            else:
-                status.write(f"Inspecting the schema for {len(paths):,} raw_process Parquet objects…")
+            discovery_seconds = time.perf_counter() - discovery_started
+            row_count = 0
+            snapshot_bytes = 0
+            local_path = ""
+            if paths:
+                status.write(f"Inspecting schemas for {len(paths):,} raw_process objects…")
                 projection = inspect_process_schema(con, paths)
-                status.write("Applying host and process filters in DuckDB…")
-                summary = query_summary(con, paths, projection, **filters)
-                discovered_hosts = {row["Hostname"] for row in summary if row["Hostname"] != "(unknown)"}
-                st.session_state["telemetry_host_options"] = tuple(sorted(
-                    set(st.session_state.get("telemetry_host_options", ())) | discovered_hosts
-                ))
-                snapshot = {
-                    "settings_fingerprint": settings.fingerprint,
-                    "query_key": query_key,
-                    "start": start.isoformat(),
-                    "end": end.isoformat(),
-                    "paths": paths,
-                    "projection": projection,
-                    "summary": summary,
-                    "error": None,
-                    "elapsed_seconds": 0,
+                temp_dir = tempfile.mkdtemp(prefix="wintap-telemetry-")
+                local_path = str(Path(temp_dir) / "raw_process_snapshot.parquet")
+                status.write("Filtering to the exact UTC interval and hostname matches, then writing local Parquet…")
+                materialize_started = time.perf_counter()
+                row_count = create_process_snapshot(
+                    con, paths, projection, local_path, start, end,
+                    hosts=filters["hosts"], timeout_seconds=snapshot_timeout,
+                )
+                materialization_seconds = time.perf_counter() - materialize_started
+                snapshot_bytes = Path(local_path).stat().st_size
+                dashboard_started = time.perf_counter()
+                snapshot_con = None
+                try:
+                    import duckdb
+
+                    snapshot_con = duckdb.connect(database=":memory:")
+                    configure_connection(snapshot_con)
+                    local_projection = inspect_process_schema(snapshot_con, (local_path,))
+                    dashboard = summarize_process_snapshot(
+                        snapshot_con, (local_path,), local_projection, start, end
+                    )
+                    username_options, username_options_truncated = distinct_process_usernames(
+                        snapshot_con, (local_path,), local_projection
+                    )
+                finally:
+                    if snapshot_con is not None:
+                        snapshot_con.close()
+                dashboard_seconds = time.perf_counter() - dashboard_started
+            else:
+                dashboard = {
+                    "row_count": 0,
+                    "host_count": 0,
+                    "process_count": 0,
+                    "first_event": None,
+                    "last_event": None,
+                    "activity_type_count": 0,
+                    "activity_counts": (),
+                    "bucket_seconds": None,
+                    "timeline": (),
                 }
-            status.update(label="Telemetry Explorer search complete", state="complete", expanded=False)
+                username_options = ()
+                username_options_truncated = False
+                dashboard_seconds = 0.0
+            new_snapshot = {
+                "directory": temp_dir or "",
+                "path": local_path,
+                "settings_fingerprint": settings.fingerprint,
+                "snapshot_key": (settings.fingerprint, range_key, filters["hosts"]),
+                "start": start.isoformat(),
+                "end": end.isoformat(),
+                "hosts": filters["hosts"],
+                "source_file_count": len(paths),
+                "row_count": row_count,
+                "dashboard": dashboard,
+                "username_options": username_options,
+                "username_options_truncated": username_options_truncated,
+                "dashboard_seconds": dashboard_seconds,
+                "snapshot_bytes": snapshot_bytes,
+                "discovery_seconds": discovery_seconds,
+                "materialization_seconds": materialization_seconds,
+                "elapsed_seconds": 0,
+            }
+            status.update(label="Local snapshot created", state="complete", expanded=False)
         except (RuntimeError, ValueError) as exc:
-            snapshot = {
-                "settings_fingerprint": settings.fingerprint,
-                "query_key": query_key,
-                "start": start.isoformat(),
-                "end": end.isoformat(),
-                "paths": (),
-                "projection": None,
-                "summary": (),
-                "error": str(exc),
-                "elapsed_seconds": 0,
-            }
-            status.update(label="Telemetry Explorer search unavailable", state="error", expanded=False)
+            st.session_state["telemetry_snapshot_error"] = str(exc)
+            status.update(label="Local snapshot unavailable", state="error", expanded=False)
         except Exception:
-            snapshot = {
-                "settings_fingerprint": settings.fingerprint,
-                "query_key": query_key,
-                "start": start.isoformat(),
-                "end": end.isoformat(),
-                "paths": (),
-                "projection": None,
-                "summary": (),
-                "error": "Search failed unexpectedly; no partial results were shown. Check local app logs.",
-                "elapsed_seconds": 0,
-            }
-            status.update(label="Telemetry Explorer search unavailable", state="error", expanded=False)
+            st.session_state["telemetry_snapshot_error"] = "Snapshot failed unexpectedly; no partial copy was retained. Check local app logs."
+            status.update(label="Local snapshot unavailable", state="error", expanded=False)
         finally:
             if con is not None:
                 try:
                     con.close()
                 except Exception:
-                    if snapshot is not None and not snapshot.get("error"):
-                        snapshot["error"] = "Search finished, but DuckDB did not close cleanly."
-            if client is not None:
-                try:
-                    client.close()
-                except Exception:
-                    if snapshot is not None and not snapshot.get("error"):
-                        snapshot["error"] = "Search finished, but the S3 client did not close cleanly."
-            if snapshot is not None:
-                snapshot["elapsed_seconds"] = round(time.perf_counter() - started, 1)
-                st.session_state["telemetry_explorer_snapshot"] = snapshot
-                st.session_state.pop("telemetry_detail_snapshot", None)
+                    close_warning = "Snapshot completed, but the S3 DuckDB connection did not close cleanly."
+                else:
+                    close_warning = None
+            else:
+                close_warning = None
+        if new_snapshot is None and temp_dir:
+            remove_process_snapshot({"directory": temp_dir})
+        if new_snapshot is not None:
+            new_snapshot["elapsed_seconds"] = round(time.perf_counter() - started, 1)
+            _stop_telemetry_duckdb_ui()
+            remove_process_snapshot(st.session_state.get("telemetry_local_snapshot"))
+            st.session_state["telemetry_local_snapshot"] = new_snapshot
+            st.session_state.pop("telemetry_snapshot_error", None)
+            st.session_state.pop("telemetry_explorer_snapshot", None)
+            st.session_state.pop("telemetry_detail_snapshot", None)
+            if close_warning:
+                st.warning(close_warning)
+            st.rerun()
 
-    snapshot = st.session_state.get("telemetry_explorer_snapshot")
+    snapshot = st.session_state.get("telemetry_local_snapshot")
     if snapshot is None:
-        st.info("Select the UTC partition count and filters, then click **Search raw_process**.")
+        error = st.session_state.get("telemetry_snapshot_error")
+        if error:
+            st.error(error)
+        st.info("Choose an exact UTC interval and optional hosts, then create a local snapshot before querying.")
         return
-    if snapshot.get("settings_fingerprint") != settings.fingerprint or snapshot.get("query_key") != query_key:
-        st.info("The source, partitions, host selection, or filters changed. Search again before viewing results.")
+    refresh_error = st.session_state.get("telemetry_snapshot_error")
+    if refresh_error:
+        st.warning(f"Snapshot refresh failed; the previous local snapshot was retained: {refresh_error}")
+    current_snapshot_key = (settings.fingerprint, range_key, filters["hosts"])
+    if snapshot.get("snapshot_key") != current_snapshot_key:
+        st.warning("The source, interval, or hosts differ from the existing local snapshot. Refresh the snapshot to apply these choices.")
         return
-    if snapshot.get("error"):
-        st.error(snapshot["error"])
+    if snapshot["row_count"] == 0:
+        st.info(f"Snapshot complete: {snapshot['source_file_count']:,} source objects, no rows in the exact interval/host selection.")
         return
     st.caption(
-        f"UTC hourPKs: {start:%Y-%m-%d %H:00} – {(end - dt.timedelta(hours=1)):%Y-%m-%d %H:00} · "
-        f"{len(snapshot['paths']):,} Parquet objects · refreshed in {snapshot['elapsed_seconds']:.1f}s"
+        f"Local snapshot: {snapshot['row_count']:,} rows from {snapshot['source_file_count']:,} S3 objects · "
+        f"UTC {start:%Y-%m-%d %H:%M} – {end:%Y-%m-%d %H:%M} · "
+        f"listed in {snapshot['discovery_seconds']:.1f}s · copied in {snapshot['materialization_seconds']:.1f}s · "
+        f"total {snapshot['elapsed_seconds']:.1f}s · {snapshot['snapshot_bytes'] / (1024 * 1024):,.2f} MiB local Parquet"
     )
-    if not snapshot["paths"]:
-        st.info("No raw_process Parquet objects were found in the selected UTC partitions.")
+    ui_connection = st.session_state.get("telemetry_duckdb_ui_connection")
+    ui_snapshot_path = st.session_state.get("telemetry_duckdb_ui_snapshot_path")
+    if ui_connection is not None and ui_snapshot_path != snapshot["path"]:
+        _stop_telemetry_duckdb_ui()
+        ui_connection = None
+    if ui_connection is None:
+        if st.button(
+            "Launch DuckDB UI",
+            key="telemetry_launch_duckdb_ui",
+            icon=":material/open_in_new:",
+            help="Opens DuckDB's local browser UI with this snapshot available as raw_process_snapshot.",
+        ):
+            try:
+                ui_connection, ui_url = _start_telemetry_duckdb_ui(snapshot["path"])
+            except Exception as exc:
+                st.error(f"DuckDB UI could not start: {exc}")
+            else:
+                st.session_state["telemetry_duckdb_ui_connection"] = ui_connection
+                st.session_state["telemetry_duckdb_ui_snapshot_path"] = snapshot["path"]
+                st.session_state["telemetry_duckdb_ui_url"] = ui_url
+                st.success("DuckDB UI started for the local snapshot. It stays available while this app session remains open.")
+                if ui_url:
+                    st.link_button("Open DuckDB UI", ui_url, icon=":material/open_in_new:")
+    else:
+        ui_url = st.session_state.get("telemetry_duckdb_ui_url")
+        if ui_url:
+            st.link_button("Open DuckDB UI", ui_url, icon=":material/open_in_new:")
+        else:
+            st.caption("DuckDB UI is running for this local snapshot in the browser opened at launch.")
+        if st.button("Stop DuckDB UI", key="telemetry_stop_duckdb_ui", icon=":material/stop:"):
+            _stop_telemetry_duckdb_ui()
+            st.success("DuckDB UI stopped.")
+    st.caption("The UI extension may need to be downloaded on first launch. The UI runs locally and is bound to localhost.")
+    dashboard = snapshot["dashboard"]
+    with st.container(border=True):
+        st.subheader("Snapshot overview")
+        metric_row = st.container(horizontal=True)
+        with metric_row:
+            st.metric("Hosts", f"{dashboard['host_count']:,}", border=True)
+            process_value = "Unavailable" if dashboard["process_count"] is None else f"{dashboard['process_count']:,}"
+            st.metric(
+                "Process identities",
+                process_value,
+                border=True,
+                help="Distinct (hostname, PID, process name) combinations available in this snapshot; not a process-launch or lifetime count.",
+            )
+            st.metric("Raw events", f"{dashboard['row_count']:,}", border=True)
+            st.metric("Activity types", f"{dashboard['activity_type_count']:,}", border=True)
+        if dashboard["first_event"] is None:
+            st.caption("No event timestamps are present in this snapshot.")
+        else:
+            first_event = dashboard["first_event"].strftime("%Y-%m-%d %H:%M:%S UTC")
+            last_event = dashboard["last_event"].strftime("%Y-%m-%d %H:%M:%S UTC")
+            st.caption(f"Observed event-time span: {first_event} – {last_event}")
+        chart_column, activity_column = st.columns(2)
+        with chart_column:
+            st.markdown("**Raw events over time**")
+            if dashboard["timeline"]:
+                timeline_frame = pd.DataFrame(dashboard["timeline"])
+                bucket_minutes = dashboard["bucket_seconds"] // 60
+                st.line_chart(
+                    timeline_frame,
+                    x="Event time (UTC)",
+                    y="Raw rows",
+                    x_label="Event time (UTC)",
+                    y_label="Raw events",
+                    alt="Raw process event volume by UTC time bucket",
+                )
+                st.caption(f"{bucket_minutes:,}-minute buckets; dashboard aggregates computed in {snapshot['dashboard_seconds']:.3f}s from local Parquet.")
+            else:
+                st.caption("No events to plot.")
+        with activity_column:
+            st.markdown("**Rows by activity type**")
+            if dashboard["activity_counts"]:
+                st.dataframe(
+                    pd.DataFrame(dashboard["activity_counts"]),
+                    hide_index=True,
+                    alt="Raw process rows grouped by activity type",
+                )
+            else:
+                st.caption("This snapshot schema has no activity-type field.")
+
+    if search:
+        con = None
+        query_started = time.perf_counter()
+        try:
+            import duckdb
+
+            con = duckdb.connect(database=":memory:")
+            configure_connection(con)
+            local_paths = (snapshot["path"],)
+            projection = inspect_process_schema(con, local_paths)
+            summary = query_summary(con, local_paths, projection, **filters)
+            discovered_hosts = {row["Hostname"] for row in summary if row["Hostname"] != "(unknown)"}
+            st.session_state["telemetry_host_options"] = tuple(sorted(
+                set(st.session_state.get("telemetry_host_options", ())) | discovered_hosts
+            ))
+            st.session_state["telemetry_explorer_snapshot"] = {
+                "snapshot_key": current_snapshot_key,
+                "query_key": query_key,
+                "path": snapshot["path"],
+                "projection": projection,
+                "summary": summary,
+                "elapsed_seconds": round(time.perf_counter() - query_started, 3),
+            }
+            st.session_state["telemetry_summary_table"] = {"selection": {"rows": []}}
+            st.session_state.pop("telemetry_detail_snapshot", None)
+            st.session_state.pop("telemetry_query_error", None)
+        except (RuntimeError, ValueError) as exc:
+            st.session_state["telemetry_query_error"] = str(exc)
+            st.session_state.pop("telemetry_explorer_snapshot", None)
+        except Exception:
+            st.session_state["telemetry_query_error"] = "Local snapshot query failed; no partial results were shown. Check local app logs."
+            st.session_state.pop("telemetry_explorer_snapshot", None)
+        finally:
+            if con is not None:
+                con.close()
+
+    query_snapshot = st.session_state.get("telemetry_explorer_snapshot")
+    if (query_snapshot is None or query_snapshot.get("snapshot_key") != current_snapshot_key
+            or query_snapshot.get("query_key") != query_key):
+        error = st.session_state.get("telemetry_query_error")
+        if error:
+            st.error(error)
+        st.info("Click **Search local snapshot** to apply the current process filters; this does not access S3.")
         return
-    if not snapshot["summary"]:
-        st.info("No raw_process rows matched the selected hosts and filters.")
+    if not query_snapshot["summary"]:
+        st.info(f"No raw_process rows matched the selected hosts and filters in this local snapshot; local query took {query_snapshot['elapsed_seconds']:.3f}s.")
         return
 
-    summary_frame = pd.DataFrame(snapshot["summary"])
-    st.dataframe(summary_frame, hide_index=True, alt="Raw process matching-row counts grouped by hostname and process name")
+    st.caption(f"Local summary query completed in {query_snapshot['elapsed_seconds']:.3f}s.")
+    summary_frame = pd.DataFrame(query_snapshot["summary"])
+    selection = st.dataframe(
+        summary_frame,
+        hide_index=True,
+        alt="Select process summary groups by row to load their matching raw events",
+        on_select="rerun",
+        selection_mode="multi-row",
+        key="telemetry_summary_table",
+    )
+    selected_rows = tuple(selection.selection.rows)
+    selected_groups = tuple(
+        query_snapshot["summary"][index]
+        for index in selected_rows
+        if 0 <= index < len(query_snapshot["summary"])
+    )
+    if len(selected_groups) > MAX_DETAIL_GROUPS:
+        st.warning(f"Selected {len(selected_groups)} groups; reduce the selection to {MAX_DETAIL_GROUPS} or fewer before loading details.")
     st.caption(
-        f"Summary groups: {len(snapshot['summary']):,} (limit {20_000:,}). Counts are physical matching raw rows. "
-        f"Raw detail is limited to {MAX_DETAIL_ROWS:,} rows per selected group, with no partial results."
+        f"Select summary rows to load details. At most {MAX_DETAIL_GROUPS} groups and "
+        f"{MAX_DETAIL_ROWS:,} total raw events can be loaded at once."
     )
-    labels = tuple(
-        f"{row['Hostname']} · {row['ProcessName']} · {row['MatchingRows']:,} rows"
-        for row in snapshot["summary"]
+    st.caption(
+        f"Summary groups: {len(query_snapshot['summary']):,} (limit {20_000:,}). Counts are physical matching raw rows. "
+        "Use the table's row-selection gutter to choose groups."
     )
-    group_by_label = dict(zip(labels, snapshot["summary"]))
-    selected_label = st.selectbox("Summary group for raw details", labels, key="telemetry_detail_group")
-    if st.button("Load matching raw rows", key="telemetry_load_details"):
+    if st.button(
+        f"Load details for {len(selected_groups)} selected group(s)",
+        key="telemetry_load_details",
+        disabled=not selected_groups or len(selected_groups) > MAX_DETAIL_GROUPS,
+    ):
         con = None
+        detail_started = time.perf_counter()
         try:
-            con = open_connection(settings)
+            import duckdb
+
+            con = duckdb.connect(database=":memory:")
             configure_connection(con)
-            detail_rows = query_details(
-                con, snapshot["paths"], snapshot["projection"], group_by_label[selected_label], **filters
+            detail_rows = query_details_for_groups(
+                con, (snapshot["path"],), query_snapshot["projection"], selected_groups, **filters
             )
             st.session_state["telemetry_detail_snapshot"] = {
                 "query_key": query_key,
-                "group": selected_label,
+                "snapshot_key": current_snapshot_key,
+                "groups": selected_groups,
                 "rows": detail_rows,
                 "error": None,
+                "elapsed_seconds": round(time.perf_counter() - detail_started, 3),
             }
         except (RuntimeError, ValueError) as exc:
             st.session_state["telemetry_detail_snapshot"] = {
-                "query_key": query_key, "group": selected_label, "rows": (), "error": str(exc)
+                "query_key": query_key, "snapshot_key": current_snapshot_key,
+                "groups": selected_groups, "rows": (), "error": str(exc),
+                "elapsed_seconds": round(time.perf_counter() - detail_started, 3),
             }
         except Exception:
             st.session_state["telemetry_detail_snapshot"] = {
                 "query_key": query_key,
-                "group": selected_label,
+                "snapshot_key": current_snapshot_key,
+                "groups": selected_groups,
                 "rows": (),
                 "error": "Detail query failed unexpectedly; no partial results were shown. Check local app logs.",
+                "elapsed_seconds": round(time.perf_counter() - detail_started, 3),
             }
         finally:
             if con is not None:
                 con.close()
 
     detail = st.session_state.get("telemetry_detail_snapshot")
-    if detail is None or detail.get("query_key") != query_key or detail.get("group") != selected_label:
-        st.info("Choose a summary group and click **Load matching raw rows** to inspect its raw observations.")
+    if (detail is None or detail.get("query_key") != query_key
+            or detail.get("snapshot_key") != current_snapshot_key
+            or detail.get("groups") != selected_groups):
+        st.info("Select one or more summary rows and click **Load details** to inspect matching local events.")
         return
     if detail.get("error"):
-        st.error(detail["error"])
+        st.error(f"{detail['error']} (local detail query: {detail.get('elapsed_seconds', 0):.3f}s)")
     elif detail["rows"]:
         detail_frame = pd.DataFrame(detail["rows"])
-        st.dataframe(detail_frame, hide_index=True, alt="Matching raw process rows with command-line arguments visible")
+        st.caption(
+            f"Loaded {len(detail['rows']):,} local detail rows for {len(detail['groups']):,} selected groups "
+            f"in {detail['elapsed_seconds']:.3f}s."
+        )
+        detail_view = st.segmented_control(
+            "Detail display",
+            options=("Raw rows", "Transposed comparison"),
+            default="Raw rows",
+            key="telemetry_detail_view",
+        )
+        if detail_view == "Raw rows":
+            st.dataframe(
+                detail_frame,
+                hide_index=True,
+                alt="Matching raw process rows with command-line arguments visible",
+            )
+        else:
+            st.caption(
+                "Each column is one distinct hostname/PID/process identity and each row is a field. "
+                "Repeated event values are combined; raw rows remain available for event-level detail. "
+                "This view supports up to six processes."
+            )
+            try:
+                comparison_frame = transpose_process_details(detail_frame)
+            except ValueError as exc:
+                st.warning(str(exc))
+            else:
+                st.dataframe(
+                    comparison_frame,
+                    hide_index=True,
+                    alt="Transposed process details with fields as rows and one column per process identity",
+                )
     else:
         st.info("No raw rows remain for this summary group.")
 

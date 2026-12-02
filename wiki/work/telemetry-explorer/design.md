@@ -25,10 +25,12 @@ tags: [host-activity, telemetry-explorer, process-search, raw-process, streamlit
 ## Summary
 
 Add a focused point-query view to HostActivity, initially for `raw_process`.
-Select the latest N UTC hourPK partitions (default two, including the current,
-possibly partial partition), optionally narrow to multiple hosts, then filter
-process observations. Display a hostname/process-name summary; opening one group
-returns its matching raw rows, capped at 2,000 without partial results.
+The initial implementation searched the latest N UTC hourPK partitions directly.
+The current prototype instead has two explicit stages: materialize rows from an
+exact UTC interval and optional host selection into a temporary local Parquet
+snapshot, then run repeated process filters and summary/detail queries locally.
+Discovery remains partition-pruned by every intersecting `dayPK/hourPK`; row
+timestamps are clipped to `[start,end)` during the copy.
 
 The chosen app-view name is **Telemetry Explorer**. Host selection uses
 Streamlit's built-in `bind="query-params"` behavior. The value survives reload
@@ -37,15 +39,14 @@ for this persistence choice or Args display.
 
 ## Proposed Approach
 
-1. Add the new view through existing HostActivity navigation and keep the
-   current manually refreshed, read-only S3/DuckDB lifecycle.
-2. Derive a UTC partition interval ending at the current hour boundary plus one
-   hour, so the current `hourPK` is included. The current partition can be
-   partial; earlier selected partitions are complete. For N partitions, query from
-   `current_hour - (N - 1) hours` through the exclusive end of the current hour.
-   Enumerate the exact intersecting `dayPK/hourPK` prefixes and use those
-   prefixes for Parquet discovery. Do not apply the old rolling exact two-hour
-   timestamp predicate: whole-partition breadth is deliberate for hive pruning.
+1. Keep the view read-only and make remote work explicit. The **Create / refresh
+   local snapshot** action discovers source objects and writes a filtered local
+   Parquet file; subsequent **Search local snapshot** and detail actions must not
+   open an S3 connection.
+2. Accept exact UTC start/end bounds. Enumerate all `dayPK/hourPK` partitions
+   intersecting `[start,end)` for S3 discovery, but apply the exact interval to
+   normalized raw event time during local materialization. A 15–30 minute
+   interval can cross an hour boundary and must discover both partitions.
 3. Keep the number of requested partitions unbounded at the product/UI level,
    but reuse/enforce explicit fail-closed source budgets. If discovery exceeds a
    hard object or resource limit, return no partial summary or details and
@@ -65,10 +66,11 @@ for this persistence choice or Args display.
    integer predicate; PID input containing glob operators is compared against a
    text representation. Validate whether any additional glob metacharacters are
    needed before broadening the contract.
-6. Push host selection and filters into DuckDB so irrelevant rows are not
-   materialized in Python. Empty host selection is allowed but produces a
-   visible all-host warning. Hostname matching itself should be exact against
-   selected values unless a later requirement adds host wildcards.
+6. Push exact time and optional selected-host filters into the snapshot COPY
+   query so irrelevant rows are not materialized in Python. Empty host selection
+   is allowed but visibly warns that all hosts will be copied. Host matching is
+   exact. PID/process/Args/username filters remain separate and are applied to
+   the local snapshot.
 7. Build a summary grouped by normalized/displayed hostname and ProcessName,
    with matching raw-row count. A selected summary group runs a separate detail
    query for matching source rows. Query detail with a `LIMIT 2001`-style
@@ -79,9 +81,11 @@ for this persistence choice or Args display.
    Args/command line by default. No special privacy warning or masking is
    required by the product; avoid writing query values or result data into
    persistent logs.
-9. Refresh remains explicit. Query/filter edits do not access S3 until the user
-   runs the search; a snapshot is bound to source fingerprint, partition window,
-   host selection, and filters so stale results cannot masquerade as current.
+9. Snapshot refresh and local search are separate explicit actions. Query/filter
+   edits and local searches do not access S3. Bind the local snapshot to source
+   fingerprint, exact UTC interval, and host selection; bind query results to
+   that snapshot identity plus process filters. Snapshot content is temporary,
+   session-local, and removed by explicit clear or replacement.
 10. Bind host selection to query parameters with a stable widget key. The
     installed Streamlit API confirms this built-in binding restores selection
     from URL parameters; retaining/reopening that URL preserves the selection.
@@ -99,15 +103,42 @@ be resolved.
 - Navigation label: **Telemetry Explorer**.
 - Event family is initially fixed to `raw_process`; avoid a selector that
   suggests unsupported families are available.
-- Controls: partition count (positive integer, default 2), multi-host selector,
-  and optional PID, ProcessName, Args/command-line, and UserName filters.
-- Host selection with zero values is permitted; show an all-host query warning
-  before execution.
-- Results: compact `(Hostname, ProcessName)` summary with row count. Selecting
-  a group directly opens/displays its raw rows. Display Args/command line in
-  those rows by default.
-- Over 2,000 rows for a detail group: show no rows, indicate the cap, and
-  require a narrower host/filter/window. No silent sampling or truncation.
+- Snapshot controls: exact UTC start/end (default preceding 30 minutes) and
+  multi-host selector, a snapshot-materialization timeout slider (30–600 seconds,
+  default 300), and separate create/refresh and clear actions. The timeout bounds
+  the DuckDB query that filters source rows and writes snapshot Parquet.
+- Query controls: optional PID, ProcessName, and Args/command-line text filters,
+  plus a UserName dropdown populated with bounded distinct values from the local
+  snapshot (including an all-usernames choice), with a separate local-search
+  action. The dropdown must not trigger any S3 reads.
+- Host selection with zero values is permitted; show an all-host snapshot warning.
+  Each selected value matches hostnames case-insensitively as a substring (implicit
+  leading/trailing wildcards); `*` and `?` retain their glob meanings.
+- Snapshot output: temporary local Zstandard Parquet, exact interval/hosts,
+  source-object count, row count, and creation duration. No persistent export.
+- For a non-empty snapshot, offer an explicit **Launch DuckDB UI** action. Start
+  the UI with `CALL start_ui()` from a retained in-memory DuckDB connection that
+  exposes the snapshot through a `raw_process_snapshot` view. Keep its browser UI
+  server alive until stopped or the snapshot is cleared/replaced; default to
+  DuckDB's localhost binding. First launch may download the UI extension.
+- Snapshot overview: nonblank host count, approximate process-identity count
+  from distinct `(hostname, PID, process name)` where available, raw row count,
+  observed event-time bounds, an adaptive UTC event-volume timeline capped at 96
+  buckets (including empty buckets), and ActivityType row counts when available.
+  These aggregates are computed from local snapshot Parquet at creation time and
+  retained with session state; filters for subsequent process searches do not
+  alter the snapshot-level overview.
+- Results: compact `(Hostname, ProcessName)` summary with row count in a
+  row-selectable table with an explicit selection indicator. A load action retrieves details for selected
+  groups together; at most 20 groups and 2,000 total rows are allowed, with no
+  partial details on overflow. Display Args/command line by default.
+- Loaded detail rows can be viewed raw or transposed for comparison. The
+  transposed view puts fields in rows and one column per distinct
+  `(Hostname, PID, ProcessName)` identity. Repeated event values are combined as
+  distinct values and a raw event count is included. It is limited to six
+  processes, aimed at small side-by-side comparisons; the raw view remains
+  available for larger results. Transposition operates only on the bounded rows
+  already loaded from local Parquet.
 - Explicit **Search/Refresh** action; show the selected UTC partition labels,
   read duration, discovered object count, and any fail-closed reason.
 
@@ -128,7 +159,8 @@ be resolved.
 - PID exact/pattern parsing and wildcard-only patterns that are too broad.
 - SQL wildcard escaping for literal `%`, `_`, and escape characters, even though
   the user-facing glob syntax is only `*` and `?`.
-- More than 2,000 matching detail rows; errors, timeouts, cancellation, or
+- More than 2,000 matching detail rows across selected groups, too many selected
+  groups, more than six distinct processes for transposition; errors, timeouts, cancellation, or
   DuckDB/S3 failure must not leak partial result tables.
 - URL parameters share selected host values by design.
 
@@ -148,10 +180,15 @@ be resolved.
 - Whole-hour partition counts can produce unexpectedly wide actual time spans
   at the oldest boundary, and no UI maximum risks large discovery work. Hard
   limits and clear partition labels are required.
-- Grouped summary followed by raw drill-down repeats some scan work unless the
-  chosen Streamlit interaction/snapshot strategy can retain a bounded result.
-  Materializing all raw rows to accelerate drill-down may undermine the compact
-  point-query goal.
+- Snapshot creation still reads candidate remote Parquet objects in the selected
+  hour partitions. Host/time predicates may reduce transferred columns/row
+  groups, but actual S3 bytes and latency need representative measurement. Local
+  materialization costs disk space and duplicates selected rows temporarily.
+- “Process identity” is a bounded snapshot-level distinct-field estimate, not a
+  guaranteed process lifetime or launch count; Start/Refresh/Stop rows can repeat
+  identities and PID reuse may combine lifetimes.
+- The session-local snapshot can outlive a failed refresh and temporary files can
+  remain after abnormal process termination; only app-owned paths may be removed.
 - Raw process observations can include repeated Start/Refresh/Stop or exec
   evidence; summary row count must be labeled as matching raw records, not
   distinct process identities or launches.
@@ -177,12 +214,19 @@ be resolved.
 - Event time is the existing supported process EventTime/timestamp projection;
   the raw detail retains original fields and adds a normalized UTC event-time
   column.
-- Detail cap is 2,000 per group; summary counts remain exact and are separately
-  capped at 20,000 groups.
-- A dedicated summary-group selector plus **Load matching raw rows** button
-  provides the explicit drill-down.
+- Summary selection supports multiple groups; detail retrieval is capped at 20
+  groups and 2,000 combined rows, failing closed rather than returning a subset.
+- Loaded detail rows can be shown raw or transposed to compare up to six
+  processes side-by-side; this does not query S3 or exceed the detail cap.
 - DuckDB queries use a 120-second interrupt, 1 GB memory and temporary-storage
-  limits; summary group, source-file, and detail-row caps fail closed.
+  limits; snapshot row, summary group, source-file, and detail-row caps fail
+  closed. Snapshot creation reports source-listing, remote-scan/local-copy, and
+  total elapsed durations, copied row count and compressed local file size;
+  local summary/detail queries report their own durations.
+- Prototype uses exact UTC start/end bounds and a two-stage source/local-query
+  workflow. The temporary local Parquet snapshot contains only rows in that
+  interval and selected hosts; current synthetic test exercises the half-open
+  end boundary and confirms query/detail operate on the local copy.
 
 ## Remaining Validation
 

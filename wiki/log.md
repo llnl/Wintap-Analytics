@@ -3,6 +3,77 @@
 Append-only. Format: `## [YYYY-MM-DD] operation | description`
 Query: `grep "^## \[" log.md | tail -10`
 
+## [2026-12-01] prototype/verification | Telemetry Explorer local snapshots
+
+Changed Telemetry Explorer to a two-step workflow: explicitly materialize exact
+UTC `[start,end)` and optional host matches from intersecting raw_process
+hourPK partitions into a temporary Zstandard Parquet file, then run summary and
+detail queries locally without further S3 access. Added clear/replace cleanup,
+a 2,000,000-row snapshot cap, phase timing and snapshot-size display. Synthetic
+query/AppTest checks pass (12 focused tests); no live S3 source was queried.
+Representative near-S3 performance and byte-transfer comparisons remain open.
+<!-- HUMAN-REQUESTED: conversation 2026-12-01. GROUND_TRUTH: streamlit/projects/HostActivity/main.py §_render_telemetry_explorer; streamlit/projects/HostActivity/telemetry_explorer.py §create_process_snapshot; streamlit/projects/HostActivity/tests/contract/test_telemetry_explorer.py -->
+
+## [2026-12-01] prototype | Telemetry Explorer snapshot overview
+
+Added an in-memory snapshot overview with host count, distinct available
+host/PID/process-name identity count, raw event count, observed event-time span,
+adaptive zero-filled event-volume timeline (maximum 96 buckets), and optional
+ActivityType counts. Aggregates read local Parquet at snapshot creation; they do
+not add S3 reads. Synthetic tests cover identity/timeline totals and UI flow.
+<!-- HUMAN-REQUESTED: conversation 2026-12-01. GROUND_TRUTH: streamlit/projects/HostActivity/main.py §_render_telemetry_explorer; streamlit/projects/HostActivity/telemetry_explorer.py §summarize_process_snapshot; streamlit/projects/HostActivity/tests/contract/test_telemetry_explorer.py -->
+
+## [2026-12-01] prototype | Telemetry Explorer selectable summaries and detail views
+
+Changed process summary results to a multi-row-selectable dataframe; selection
+drives one combined local detail query with fail-closed limits of 20 groups and
+2,000 total rows. Added raw and transposed detail views; transposition makes
+fields rows and each distinct process identity a column, combining repeated
+values and retaining an event count. The comparison is bounded to six
+processes. Synthetic query and AppTest checks cover selection and transformation;
+no additional S3 access is made. The transposed view was refined to match the
+user's intended rotate-columns-to-rows comparison.
+<!-- HUMAN-REQUESTED: conversation 2026-12-01. GROUND_TRUTH: streamlit/projects/HostActivity/main.py §_render_telemetry_explorer; streamlit/projects/HostActivity/telemetry_explorer.py §query_details_for_groups and §transpose_process_details; streamlit/projects/HostActivity/tests/contract/test_telemetry_explorer.py -->
+
+## [2026-12-01] prototype | Telemetry Explorer DuckDB UI launcher
+
+Added an explicit launch/stop control for DuckDB's local UI on a non-empty
+snapshot. The retained in-memory connection exposes the snapshot as
+`raw_process_snapshot`; clearing or replacing the snapshot stops the UI and
+closes that connection. The UI stays on DuckDB's default localhost binding, and
+the app warns that extension download may occur on first launch. Automated
+coverage mocks the UI call to avoid browser launch/network extension install.
+<!-- HUMAN-REQUESTED: conversation 2026-12-01. GROUND_TRUTH: streamlit/projects/HostActivity/main.py §_render_telemetry_explorer; streamlit/projects/HostActivity/telemetry_explorer.py §start_duckdb_ui and §stop_duckdb_ui; streamlit/projects/HostActivity/tests/contract/test_telemetry_explorer.py -->
+
+## [2026-12-01] prototype | Telemetry Explorer snapshot timeout control
+
+Added a sidebar timeout slider for local snapshot materialization, range 30–600
+seconds with a 300-second default. The selected value bounds the DuckDB query
+that filters remote source Parquet and writes the local snapshot; local summary
+and detail searches retain their existing timeout. AppTest covers the widget
+range/default and selected-value flow; unit coverage verifies timeout forwarding
+and validation.
+<!-- HUMAN-REQUESTED: conversation 2026-12-01. GROUND_TRUTH: streamlit/projects/HostActivity/main.py §_render_telemetry_explorer; streamlit/projects/HostActivity/telemetry_explorer.py §create_process_snapshot and §_run_bounded; streamlit/projects/HostActivity/tests/contract/test_telemetry_explorer.py -->
+
+## [2026-12-01] prototype | Telemetry Explorer hostname substring matching
+
+Changed host selections in both snapshot creation and local search to
+case-insensitive substring matches, equivalent to implicit leading/trailing
+wildcards. Explicit `*`/`?` glob characters remain supported. Synthetic
+Parquet coverage verifies case folding and partial matching; docs and selector
+help text now describe the behavior.
+<!-- HUMAN-REQUESTED: conversation 2026-12-01. GROUND_TRUTH: streamlit/projects/HostActivity/main.py §_render_telemetry_explorer; streamlit/projects/HostActivity/telemetry_explorer.py §_host_glob_regexes, §_where_clauses, and §create_process_snapshot; streamlit/projects/HostActivity/tests/contract/test_telemetry_explorer.py -->
+
+## [2026-12-01] prototype | Telemetry Explorer local username dropdown
+
+Replaced the username text filter with a single-select dropdown sourced from
+distinct values in the local snapshot, with an all-usernames option and a
+1,000-value cap. Selected values match case-insensitively. Existing snapshots
+lazily derive missing option state from local Parquet; no source listing is
+introduced. Synthetic tests verify bounded distinct extraction, case-insensitive
+matching, and AppTest option/selection behavior.
+<!-- HUMAN-REQUESTED: conversation 2026-12-01. GROUND_TRUTH: streamlit/projects/HostActivity/main.py §_ensure_snapshot_username_options and §_render_telemetry_explorer; streamlit/projects/HostActivity/telemetry_explorer.py §distinct_process_usernames and §_where_clauses; streamlit/projects/HostActivity/tests/contract/test_telemetry_explorer.py -->
+
 ## [2026-12-01] code/verification | Telemetry Explorer
 
 Implemented HostActivity Telemetry Explorer for explicit raw_process point

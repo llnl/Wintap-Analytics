@@ -19,20 +19,45 @@ receipt and detailed feature/configuration values are not displayed. Inventory
 reads are capped at 10,000 source files and fail without showing partial results
 if the cap is exceeded.
 
-**Telemetry Explorer** is a manually refreshed point-query view over raw
-`raw_process` Parquet. It searches the latest two UTC `hourPK` partitions by
-default, including the current (possibly partial) hour; a positive partition
-  count is configurable without a UI maximum. Listing is partition-scoped and
-  bounded to 10,000 hour partitions and 10,000 files. Optional exact-host
-selection supports multiple values and can be left empty for an all-host search
-(with a warning). PID, process name, Args/command line, and username filters
-accept case-insensitive `*`/`?` glob syntax; a plain decimal PID is exact.
-Results are grouped by hostname/process name with physical matching-row counts.
-Choose a group and load its raw rows; Args/command line is visible by default,
-and detail queries fail closed above 2,000 rows rather than returning a partial
-table. The host selection is bound to URL query parameters, so it survives page
-reloads when the URL is retained and can be shared with the selection intact.
-Changing controls does not read S3; click **Search raw_process** to refresh.
+**Telemetry Explorer** has two explicit stages. First, choose an exact UTC start
+and end (defaults to the preceding 30 minutes), optional hostnames, and create a
+local snapshot. Discovery lists only intersecting `raw_process` `hourPK`
+partitions (bounded to 10,000 hours and 10,000 objects); DuckDB then filters rows
+to the exact time interval and hostname substring matches and writes a temporary local
+Zstandard Parquet file. Each selected hostname is treated as a case-insensitive
+substring match (implicit wildcards before and after it); an empty host selection
+snapshots all hosts with a warning. A snapshot-build timeout slider ranges from 30 to 600 seconds (default
+300) and applies to DuckDB's source-filter-and-Parquet materialization query.
+Second, PID, process name, and Args/command line filters run against that local
+file without further S3 reads. User name is selected from distinct values in the
+local snapshot; selection matches case-insensitively. Text filters accept
+case-insensitive `*`/`?` glob syntax; a plain decimal PID is exact. Results are
+grouped by hostname/process name with physical matching-row counts. Select one
+or more summary rows to load their raw rows together; requests fail closed above
+20 selected groups or 2,000 total detail rows. Args/command line is visible by
+default. Loaded rows can be viewed raw or transposed for side-by-side comparison:
+each detail field is a row and each distinct hostname/PID/process identity is a
+column. Repeated event values are combined as distinct values with an event
+count. The transposed view is limited to six processes (useful for small
+comparisons); raw rows remain available for larger results. Transposition is an
+in-memory transformation of the already loaded detail rows.
+Snapshots fail closed above 2,000,000 rows and report listing/copy/query timings
+and local file size for performance comparisons. The local snapshot overview
+shows nonblank host count, distinct host/PID/process-name identities when those
+fields are available, raw event count, event-time bounds, and event volume over
+an adaptive UTC timeline capped at 96 buckets (including empty buckets). When
+present, ActivityType counts provide a compact breakdown of the snapshot.
+Snapshot host selection is bound to URL query parameters. **Clear local
+snapshot** removes the app-created temporary directory. The snapshot is
+session-local, not a durable export or completeness assertion.
+
+With a non-empty local snapshot, **Launch DuckDB UI** opens DuckDB's local UI
+with the snapshot available as the `raw_process_snapshot` view. The app keeps
+the in-memory DuckDB connection alive while the UI is in use; use **Stop DuckDB
+UI** or clear/replace the snapshot to stop it. First launch may download the
+DuckDB UI extension and open a browser. The UI listens on localhost by default
+and is a full SQL interface to the local connection, so only launch it in a
+trusted local environment.
 
 The same view includes a full outer join table of EC2 instances and sampled
 sensor hosts after the existing OS/version summary. It includes running and
@@ -154,16 +179,23 @@ producer normally publishes the export with mode `0600`.
   malformed/missing receipts are labeled unavailable. S3 listing is confined to
   the sampled `dayPK/hourPK` prefixes, uses parallel requests, and has a
    10,000-file fail-closed cap.
-- **Telemetry Explorer** searches only the latest N UTC `raw_process`
-  `dayPK/hourPK` partitions (N defaults to 2 and includes the current possibly
-  partial hour), not a rolling exact-duration time range. Host selection is
-  optional; all-host mode is warned. Search filters are pushed into DuckDB and
-  text/glob comparisons are case-insensitive; decimal PID input is exact.
+- **Telemetry Explorer** first creates a temporary local Parquet snapshot from
+  `raw_process` objects in all UTC `dayPK/hourPK` partitions intersecting the
+  chosen exact start/end interval. The full hour objects are discovered, but
+  DuckDB clips rows to `[start,end)` and filters case-insensitive hostname
+  substring matches during the copy.
+  Thus a 15–30 minute selection can span one or two `hourPK` partitions without
+  scanning the rest of the timeline. Optional filters are subsequently applied
+  to the local snapshot and do not re-read S3. Empty host selection snapshots
+  all hosts with a warning. Text/glob comparisons are case-insensitive; decimal
+  PID input is exact.
   Results group physical raw rows by hostname/process name (unknown names are
   retained under `(unknown)`), with a 20,000-group summary cap and a separate
   2,000-row-per-group fail-closed detail cap. URL-bound host selection persists
   across reloads when the URL is retained. Args/command line is displayed in
-  raw details. Search is explicit and read-only.
+  raw details. The snapshot is temporary and session-local; **Clear local
+  snapshot** removes it. S3 access occurs only during explicit snapshot creation
+  or refresh.
 
 Advisory status is never permission to read, complete, delete, repair or reopen.
 Its pins identify only the status source; Activity keeps its separately configured

@@ -260,9 +260,20 @@ exact `raw_process_file` aggregation (7.9 million rows to 479 points in about
 
 Telemetry Explorer implementation: [[wiki/work/telemetry-explorer/brief]],
 [[wiki/work/telemetry-explorer/design]], [[wiki/work/telemetry-explorer/implementation_plan]],
-and [[wiki/work/telemetry-explorer/verification]] — HostActivity `raw_process`
-point queries over latest UTC hourPK partitions, host/process summary and raw-row
-drill-down. Host selection is URL-bound and shareable.
+and [[wiki/work/telemetry-explorer/verification]] — prototype now creates a
+temporary local Parquet snapshot for exact UTC interval/host selection from
+intersecting `hourPK` partitions, then runs repeated process summary/detail
+queries locally. The snapshot overview adds host/process/event metrics, observed
+time bounds, a bounded activity timeline, and an optional activity-type
+breakdown. Summary rows can be multi-selected to load bounded combined details;
+loaded details can be transposed for small side-by-side event comparisons; an
+explicit DuckDB UI launcher opens the snapshot locally for SQL exploration.
+Snapshot materialization has a configurable timeout (30–600 seconds, default
+300); local search keeps its separate existing timeout.
+The UserName filter is a bounded dropdown of distinct values from the local
+snapshot, with case-insensitive selection and an all-usernames option.
+Phase durations and snapshot size are exposed for performance comparison; live
+S3 qualification remains pending.
 
 Sensor-fix workflow: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/brief]] and [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/implementation_plan]] — bounded Linux process evidence/timing/Refresh units and connection-ID cutover are complete. Fresh repeated-exec capture qualified deterministic paired-row DBT selection (valid Refresh, successful exec, fallback), excluding failed attempts. See [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification]] for scoped passes, retained failures and separate follow-ups.
 

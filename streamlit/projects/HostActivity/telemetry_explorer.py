@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import datetime as dt
+import os
 import re
+import shutil
+import tempfile
 import threading
 
 import queries
@@ -11,9 +14,19 @@ from s3_source import MAX_S3_FILES, discover_files, partition_count
 
 DEFAULT_PARTITIONS = 2
 MAX_SUMMARY_GROUPS = 20_000
+MAX_USERNAME_OPTIONS = 1_000
 MAX_DETAIL_ROWS = 2_000
+MAX_DETAIL_GROUPS = 20
+MAX_TRANSPOSED_PROCESSES = 6
+MAX_TRANSPOSED_VALUES_PER_FIELD = 10
 MAX_PARTITION_HOURS = 10_000
+MAX_SNAPSHOT_ROWS = 2_000_000
+MAX_TIMELINE_POINTS = 96
+TIMELINE_BUCKET_SECONDS = (900, 3_600, 21_600, 86_400, 604_800, 2_592_000, 7_776_000, 31_536_000)
 QUERY_TIMEOUT_SECONDS = 120
+MIN_SNAPSHOT_TIMEOUT_SECONDS = 30
+MAX_SNAPSHOT_TIMEOUT_SECONDS = 600
+DEFAULT_SNAPSHOT_TIMEOUT_SECONDS = 300
 QUERY_MEMORY_LIMIT = "1GB"
 QUERY_TEMP_LIMIT = "1GB"
 UTC = dt.timezone.utc
@@ -111,13 +124,47 @@ def _glob_regex(pattern: str) -> str:
     return "^" + escaped.replace(r"\*", ".*").replace(r"\?", ".") + "$"
 
 
-def _where_clauses(projection, *, hosts=(), pid="", process_name="", args="", username=""):
+def _host_glob_regexes(hosts):
+    """Make each host selection a case-insensitive substring glob."""
+    return tuple(
+        _glob_regex(f"*{text}*")
+        for value in hosts
+        if (text := str(value).strip())
+    )
+
+
+def distinct_process_usernames(con, paths, projection):
+    """Read a bounded case-insensitive username list from the local process snapshot."""
+    user_column = projection.get("user")
+    if not user_column:
+        return (), False
+    expression = f"nullif(trim(cast({_quoted(user_column[0])} AS VARCHAR)), '')"
+    from_sql, path_params = _scan_from(paths)
+    sql = (
+        f"SELECT min({expression}) AS UserName FROM {from_sql} "
+        f"WHERE {expression} IS NOT NULL GROUP BY lower({expression}) "
+        f"ORDER BY lower(min({expression})) LIMIT ?"
+    )
+    rows = _run_bounded(con, sql, [*path_params, MAX_USERNAME_OPTIONS + 1])
+    truncated = len(rows) > MAX_USERNAME_OPTIONS
+    return tuple(row[0] for row in rows[:MAX_USERNAME_OPTIONS]), truncated
+
+
+def _where_clauses(
+    projection, *, hosts=(), pid="", process_name="", args="", username="", username_exact=False
+):
     clauses = []
     params = []
     host_column = _quoted(projection["host"])
-    if hosts:
-        clauses.append(f"nullif(trim(cast({host_column} AS VARCHAR)), '') IN ({', '.join('?' for _ in hosts)})")
-        params.extend(hosts)
+    host_patterns = _host_glob_regexes(hosts)
+    if host_patterns:
+        clauses.append(
+            "(" + " OR ".join(
+                f"regexp_full_match(coalesce(trim(cast({host_column} AS VARCHAR)), ''), ?, 'i')"
+                for _ in host_patterns
+            ) + ")"
+        )
+        params.extend(host_patterns)
 
     filters = (
         ("pid", pid, "PID"),
@@ -135,6 +182,9 @@ def _where_clauses(projection, *, hosts=(), pid="", process_name="", args="", us
         text = str(value).strip()
         if projection_key == "pid" and text.isdecimal():
             clauses.append(f"try_cast({expression} AS HUGEINT) = try_cast(? AS HUGEINT)")
+            params.append(text)
+        elif projection_key == "user" and username_exact:
+            clauses.append(f"lower(trim({expression})) = lower(?)")
             params.append(text)
         else:
             clauses.append(f"regexp_full_match(coalesce({expression}, ''), ?, 'i')")
@@ -155,6 +205,42 @@ def configure_connection(con):
         con.execute(f"SET max_temp_directory_size = '{QUERY_TEMP_LIMIT}'")
     except Exception:
         raise ValueError("DuckDB could not apply the Telemetry Explorer resource limits") from None
+
+
+def start_duckdb_ui(snapshot_path):
+    """Start the DuckDB browser UI on a connection exposing the local snapshot."""
+    import duckdb
+
+    con = duckdb.connect(database=":memory:")
+    try:
+        configure_connection(con)
+        escaped_path = str(snapshot_path).replace("'", "''")
+        con.execute(
+            "CREATE VIEW raw_process_snapshot AS "
+            f"SELECT * FROM read_parquet('{escaped_path}', union_by_name=true, hive_partitioning=false)"
+        )
+        result = con.execute("CALL start_ui()").fetchone()
+        message = str(result[0]) if result and result[0] is not None else ""
+        match = re.search(r"https?://[^\s'\"]+", message)
+        return con, match.group(0).rstrip(".,)") if match else None
+    except Exception:
+        con.close()
+        raise
+
+
+def stop_duckdb_ui(con):
+    """Stop a UI server and close the connection that owns it."""
+    if con is None:
+        return
+    try:
+        con.execute("CALL stop_ui_server()")
+    except Exception:
+        pass
+    finally:
+        try:
+            con.close()
+        except Exception:
+            pass
 
 
 def _run_bounded(con, sql, params, *, limit=QUERY_TIMEOUT_SECONDS):
@@ -188,9 +274,12 @@ def _run_bounded(con, sql, params, *, limit=QUERY_TIMEOUT_SECONDS):
     return result
 
 
-def query_summary(con, paths, projection, *, hosts=(), pid="", process_name="", args="", username=""):
+def query_summary(
+    con, paths, projection, *, hosts=(), pid="", process_name="", args="", username="", username_exact=False
+):
     clauses, params = _where_clauses(
-        projection, hosts=hosts, pid=pid, process_name=process_name, args=args, username=username
+        projection, hosts=hosts, pid=pid, process_name=process_name, args=args,
+        username=username, username_exact=username_exact,
     )
     where = " WHERE " + " AND ".join(clauses) if clauses else ""
     host_expr = f"nullif(trim(cast({_quoted(projection['host'])} AS VARCHAR)), '')"
@@ -214,9 +303,12 @@ def query_summary(con, paths, projection, *, hosts=(), pid="", process_name="", 
     return tuple({"Hostname": row[0], "ProcessName": row[1], "MatchingRows": row[2]} for row in rows)
 
 
-def query_details(con, paths, projection, group, *, hosts=(), pid="", process_name="", args="", username=""):
+def query_details(
+    con, paths, projection, group, *, hosts=(), pid="", process_name="", args="", username="", username_exact=False
+):
     clauses, params = _where_clauses(
-        projection, hosts=hosts, pid=pid, process_name=process_name, args=args, username=username
+        projection, hosts=hosts, pid=pid, process_name=process_name, args=args,
+        username=username, username_exact=username_exact,
     )
     host_expr = f"nullif(trim(cast({_quoted(projection['host'])} AS VARCHAR)), '')"
     name_column = projection.get("process_name")
@@ -244,6 +336,284 @@ def query_details(con, paths, projection, group, *, hosts=(), pid="", process_na
         )
     names = [item[0] for item in con.description]
     return tuple(dict(zip(names, row)) for row in rows)
+
+
+def query_details_for_groups(
+    con, paths, projection, groups, *, hosts=(), pid="", process_name="", args="", username="", username_exact=False
+):
+    """Return bounded raw details for selected summary groups, without partial over-cap results."""
+    if not groups:
+        return ()
+    if len(groups) > MAX_DETAIL_GROUPS:
+        raise ValueError(
+            f"Select no more than {MAX_DETAIL_GROUPS} summary groups at a time; no details were loaded"
+        )
+    clauses, params = _where_clauses(
+        projection, hosts=hosts, pid=pid, process_name=process_name, args=args,
+        username=username, username_exact=username_exact,
+    )
+    host_expr = f"coalesce(nullif(trim(cast({_quoted(projection['host'])} AS VARCHAR)), ''), '(unknown)')"
+    name_column = projection.get("process_name")
+    name_expr = (
+        f"coalesce(nullif(trim(cast({_quoted(name_column[0])} AS VARCHAR)), ''), '(unknown)')"
+        if name_column else "'(unknown)'"
+    )
+    group_clauses = []
+    for group in groups:
+        group_clauses.append(f"({host_expr} IS NOT DISTINCT FROM ? AND {name_expr} IS NOT DISTINCT FROM ?)")
+        params.extend((group["Hostname"], group["ProcessName"]))
+    clauses.append("(" + " OR ".join(group_clauses) + ")")
+    where = " WHERE " + " AND ".join(clauses)
+    from_sql, path_params = _scan_from(paths)
+    time_expr = projection["time_expression"]
+    sql = (
+        f"SELECT *, {time_expr} AS \"Event time (UTC)\" FROM {from_sql}{where} "
+        f"ORDER BY {time_expr} DESC NULLS LAST LIMIT ?"
+    )
+    rows = _run_bounded(con, sql, [*path_params, *params, MAX_DETAIL_ROWS + 1])
+    if len(rows) > MAX_DETAIL_ROWS:
+        raise ValueError(
+            f"Selected groups exceed the {MAX_DETAIL_ROWS:,}-row detail limit. "
+            "No partial details were shown; select fewer groups or narrow the filters"
+        )
+    names = [item[0] for item in con.description]
+    return tuple(dict(zip(names, row)) for row in rows)
+
+
+def transpose_process_details(frame):
+    """Rotate loaded fields into rows and show one column per process identity."""
+    import pandas as pd
+
+    identity_fields = tuple(field for field in ("Hostname", "PID", "ProcessName") if field in frame.columns)
+    if not identity_fields:
+        raise ValueError("The loaded details do not contain fields that identify a process")
+
+    def is_missing(value):
+        if value is None:
+            return True
+        try:
+            return bool(pd.isna(value))
+        except (TypeError, ValueError):
+            return False
+
+    def display(value):
+        return "(unknown)" if is_missing(value) or str(value).strip() == "" else str(value)
+
+    identities = tuple(
+        frame[list(identity_fields)].drop_duplicates().itertuples(index=False, name=None)
+    )
+    if len(identities) > MAX_TRANSPOSED_PROCESSES:
+        raise ValueError(
+            f"Transposed comparison supports at most {MAX_TRANSPOSED_PROCESSES} distinct processes; "
+            "use raw rows or narrow the filters"
+        )
+
+    columns = {}
+    for identity in identities:
+        parts = tuple(display(value) for value in identity)
+        label = " · ".join(parts)
+        if label in columns:
+            duplicate_number = 2
+            while f"{label} ({duplicate_number})" in columns:
+                duplicate_number += 1
+            label = f"{label} ({duplicate_number})"
+        mask = pd.Series(True, index=frame.index)
+        for field, value in zip(identity_fields, identity):
+            mask &= frame[field].isna() if is_missing(value) else frame[field].eq(value)
+        process_rows = frame.loc[mask]
+        values_by_field = {}
+        for field in frame.columns:
+            values = tuple(dict.fromkeys(display(value) for value in process_rows[field] if not is_missing(value)))
+            if len(values) > MAX_TRANSPOSED_VALUES_PER_FIELD:
+                remainder = len(values) - MAX_TRANSPOSED_VALUES_PER_FIELD
+                values = (*values[:MAX_TRANSPOSED_VALUES_PER_FIELD], f"… ({remainder:,} more)")
+            values_by_field[field] = " | ".join(values) if values else "(empty)"
+        values_by_field["Raw event count"] = str(len(process_rows))
+        columns[label] = values_by_field
+
+    result = pd.DataFrame(columns, dtype="string")
+    result.index.name = "Field"
+    return result.reset_index()
+
+
+def _timeline_bucket_seconds(start, end):
+    duration_seconds = max(1, (end - start).total_seconds())
+    return next(
+        (seconds for seconds in TIMELINE_BUCKET_SECONDS
+         if (duration_seconds + seconds - 1) // seconds + 1 <= MAX_TIMELINE_POINTS),
+        TIMELINE_BUCKET_SECONDS[-1],
+    )
+
+
+def summarize_process_snapshot(con, paths, projection, start, end):
+    """Aggregate small dashboard metrics and a bounded timeline from local Parquet."""
+    from_sql, path_params = _scan_from(paths)
+    host_expr = f"nullif(trim(cast({_quoted(projection['host'])} AS VARCHAR)), '')"
+    name_column = projection.get("process_name")
+    name_expr = (
+        f"nullif(trim(cast({_quoted(name_column[0])} AS VARCHAR)), '')"
+        if name_column else "NULL::VARCHAR"
+    )
+    pid_column = projection.get("pid")
+    pid_expr = f"nullif(trim(cast({_quoted(pid_column[0])} AS VARCHAR)), '')" if pid_column else "NULL::VARCHAR"
+    identity_present = " OR ".join(
+        expression != "NULL::VARCHAR" and f"{expression} IS NOT NULL"
+        for expression in (pid_expr, name_expr)
+    ) or "FALSE"
+    identity_expr = (
+        f"CASE WHEN ({identity_present}) THEN struct_pack(hostname := coalesce({host_expr}, '(unknown)'), "
+        f"pid := {pid_expr}, process_name := {name_expr}) ELSE NULL END"
+    )
+    time_expr = projection["time_expression"]
+    activity_column = projection.get("activity")
+    activity_expr = (
+        f"nullif(trim(cast({_quoted(activity_column[0])} AS VARCHAR)), '')"
+        if activity_column else "NULL::VARCHAR"
+    )
+    metrics_sql = (
+        f"SELECT count(*), count(DISTINCT nullif(trim(cast({_quoted(projection['host'])} AS VARCHAR)), '')), "
+        f"count(DISTINCT {identity_expr}), min({time_expr}), max({time_expr}), "
+        f"count(DISTINCT {activity_expr}) FROM {from_sql}"
+    )
+    rows = _run_bounded(con, metrics_sql, path_params)
+    row_count, host_count, process_count, first_event, last_event, activity_type_count = rows[0]
+
+    bucket_seconds = _timeline_bucket_seconds(start, end)
+    bucket_expr = (
+        f"make_timestamp(CAST(floor(epoch({time_expr}) / {bucket_seconds}) "
+        f"* {bucket_seconds} * 1000000 AS BIGINT))"
+    )
+    timeline_sql = (
+        f"SELECT {bucket_expr} AS event_bucket, count(*) AS raw_rows FROM {from_sql} "
+        f"GROUP BY 1 ORDER BY 1 LIMIT {MAX_TIMELINE_POINTS + 1}"
+    )
+    timeline_rows = _run_bounded(con, timeline_sql, path_params)
+    if len(timeline_rows) > MAX_TIMELINE_POINTS:
+        raise ValueError("Local snapshot timeline exceeds its bounded point limit; no partial dashboard was shown")
+    start_utc = start.astimezone(UTC).replace(tzinfo=None)
+    end_utc = end.astimezone(UTC).replace(tzinfo=None)
+    epoch = dt.datetime(1970, 1, 1)
+    aligned_start = epoch + dt.timedelta(
+        seconds=(int((start_utc - epoch).total_seconds()) // bucket_seconds) * bucket_seconds
+    )
+    bucket_counts = {row[0]: int(row[1]) for row in timeline_rows}
+    timeline = []
+    current_bucket = aligned_start
+    while current_bucket < end_utc:
+        timeline.append({
+            "Event time (UTC)": current_bucket,
+            "Raw rows": bucket_counts.get(current_bucket, 0),
+        })
+        current_bucket += dt.timedelta(seconds=bucket_seconds)
+        if len(timeline) > MAX_TIMELINE_POINTS:
+            raise ValueError("Local snapshot timeline exceeds its bounded point limit; no partial dashboard was shown")
+    activity_counts = ()
+    if activity_column:
+        activity_sql = (
+            f"SELECT coalesce({activity_expr}, '(unknown)') AS activity_type, count(*) AS raw_rows "
+            f"FROM {from_sql} GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 9"
+        )
+        activity_rows = _run_bounded(con, activity_sql, path_params)
+        activity_counts = tuple(
+            {"Activity type": row[0], "Raw rows": int(row[1])} for row in activity_rows
+        )
+        remaining = int(row_count) - sum(item["Raw rows"] for item in activity_counts)
+        if remaining > 0:
+            activity_counts += ({"Activity type": "Other activity types", "Raw rows": remaining},)
+    return {
+        "row_count": int(row_count),
+        "host_count": int(host_count),
+        "process_count": int(process_count) if pid_column or name_column else None,
+        "first_event": first_event,
+        "last_event": last_event,
+        "activity_type_count": int(activity_type_count),
+        "activity_counts": activity_counts,
+        "bucket_seconds": bucket_seconds,
+        "timeline": tuple(timeline),
+    }
+
+
+def create_process_snapshot(
+    con, paths, projection, destination, start, end, *, hosts=(),
+    timeout_seconds=DEFAULT_SNAPSHOT_TIMEOUT_SECONDS,
+):
+    """Materialize exact UTC-window and optional host matches to one local Parquet file."""
+    if (not isinstance(timeout_seconds, int) or isinstance(timeout_seconds, bool)
+            or not MIN_SNAPSHOT_TIMEOUT_SECONDS <= timeout_seconds <= MAX_SNAPSHOT_TIMEOUT_SECONDS):
+        raise ValueError(
+            f"Snapshot materialization timeout must be between {MIN_SNAPSHOT_TIMEOUT_SECONDS} "
+            f"and {MAX_SNAPSHOT_TIMEOUT_SECONDS} seconds"
+        )
+    if not paths:
+        raise ValueError("No raw process Parquet files were found in the selected UTC partitions")
+    if start.tzinfo is None or end.tzinfo is None or end <= start:
+        raise ValueError("Snapshot bounds must be an increasing UTC-aware interval")
+    start_utc = start.astimezone(UTC).replace(tzinfo=None)
+    end_utc = end.astimezone(UTC).replace(tzinfo=None)
+    host_ref = _quoted(projection["host"])
+    time_expr = projection["time_expression"]
+    clauses = [f"{time_expr} >= CAST(? AS TIMESTAMP)", f"{time_expr} < CAST(? AS TIMESTAMP)"]
+    params = [list(paths), start_utc, end_utc]
+    host_patterns = _host_glob_regexes(hosts)
+    if host_patterns:
+        clauses.append(
+            "(" + " OR ".join(
+                f"regexp_full_match(coalesce(trim(cast({host_ref} AS VARCHAR)), ''), ?, 'i')"
+                for _ in host_patterns
+            ) + ")"
+        )
+        params.extend(host_patterns)
+    destination = os.path.abspath(os.fspath(destination))
+    if not destination.lower().endswith(".parquet"):
+        raise ValueError("Local snapshot destination must be a Parquet file")
+    target = "'" + destination.replace("'", "''") + "'"
+    sql = (
+        f"COPY (WITH bounded AS (SELECT * FROM read_parquet(?, union_by_name=true, hive_partitioning=false) "
+        f"WHERE {' AND '.join(clauses)} LIMIT {MAX_SNAPSHOT_ROWS + 1}) "
+        f"SELECT * FROM bounded) TO {target} (FORMAT PARQUET, COMPRESSION ZSTD)"
+    )
+    try:
+        result = _run_bounded(con, sql, params, limit=timeout_seconds)
+        row = result[0] if result else (0,)
+        copied_rows = int(row[0])
+        if copied_rows > MAX_SNAPSHOT_ROWS:
+            try:
+                os.remove(destination)
+            except OSError:
+                pass
+            raise ValueError(
+                f"Snapshot exceeds the {MAX_SNAPSHOT_ROWS:,}-row limit; narrow the time interval or hosts. "
+                "No partial snapshot was retained"
+            )
+        return copied_rows
+    except ValueError:
+        try:
+            os.remove(destination)
+        except OSError:
+            pass
+        raise
+    except Exception:
+        try:
+            os.remove(destination)
+        except OSError:
+            pass
+        raise ValueError("Filtered raw process data could not be materialized to the local snapshot") from None
+
+
+def remove_process_snapshot(snapshot):
+    """Remove only an app-created telemetry snapshot directory."""
+    if not isinstance(snapshot, dict):
+        return
+    directory = snapshot.get("directory")
+    if not isinstance(directory, str) or not os.path.basename(directory).startswith("wintap-telemetry-"):
+        return
+    if os.path.islink(directory):
+        return
+    root = os.path.realpath(tempfile.gettempdir())
+    resolved = os.path.realpath(directory)
+    if os.path.dirname(resolved) != root or not os.path.basename(resolved).startswith("wintap-telemetry-"):
+        return
+    shutil.rmtree(resolved, ignore_errors=True)
 
 
 def discover_process_files(con, settings, start, end):
