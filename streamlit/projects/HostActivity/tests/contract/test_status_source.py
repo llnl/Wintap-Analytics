@@ -104,7 +104,9 @@ class AdvisorySourceTests(unittest.TestCase):
         with patch.object(
             source.os, "open", side_effect=AssertionError("No configuration, no I/O")
         ):
-            self.assertEqual(source.read_snapshot({}, now=NOW).availability, "unavailable")
+            result = source.read_snapshot({}, now=NOW)
+        self.assertEqual(result.availability, "not_configured")
+        self.assertIn("No compaction coordinator status export is configured", result.reason)
 
     def test_requires_explicit_binding_and_ledger_pins(self):
         self.read()
@@ -279,7 +281,7 @@ class StatusUITests(unittest.TestCase):
             app = self.app.run()
             app.selectbox[0].select("Status").run()
             self.assertEqual(len(app.exception), 0)
-            self.assertTrue(any("unobserved" in item.value.lower() for item in app.info))
+            self.assertTrue(any("coordinator state is unknown" in item.value.lower() for item in app.info))
             self.assertNotIn("status_snapshot", app.session_state)
             app.button[0].click().run()
             self.assertEqual(len(app.exception), 0)
@@ -292,6 +294,7 @@ class StatusUITests(unittest.TestCase):
             ):
                 app.selectbox[0].select("Runs").run()
                 self.assertEqual(len(app.exception), 0)
+                self.assertTrue(any("raw-sensor compaction run intent markers" in item.value for item in app.caption))
                 self.assertTrue(any("intent markers" in item.value for item in app.caption))
                 self.assertTrue(any("Reported only" in str(item.value) for item in app.dataframe))
                 app.selectbox[0].select("Partitions").run()
@@ -316,6 +319,26 @@ class StatusUITests(unittest.TestCase):
                 self.assertNotIn("status_snapshot", app.session_state)
                 self.assertNotIn("status_high_water", app.session_state)
                 self.assertEqual(len(app.exception), 0)
+
+    def test_unconfigured_compaction_environment_explains_status_page_scope(self):
+        with patch.dict(os.environ, {}, clear=True):
+            app = self.app.run()
+            app.selectbox[0].select("Status").run()
+            self.assertTrue(any("compaction coordinator" in item.value for item in app.info))
+            self.assertTrue(any("raw-sensor compaction coordinator" in item.value for item in app.info))
+            app.button[0].click().run()
+            self.assertEqual(len(app.exception), 0)
+            self.assertEqual(app.session_state["status_snapshot"].availability, "not_configured")
+            self.assertTrue(any("If this deployment does not run compaction, this is expected" in item.value for item in app.info))
+            self.assertFalse(app.error)
+
+            app.selectbox[0].select("Runs").run()
+            self.assertTrue(any("raw-sensor compaction coordinator" in item.value for item in app.info))
+            app.button[0].click().run()
+            self.assertEqual(len(app.exception), 0)
+            self.assertEqual(app.session_state["status_snapshot"].availability, "not_configured")
+            self.assertTrue(any("If this deployment does not run compaction, this is expected" in item.value for item in app.info))
+            self.assertFalse(app.error)
 
     def test_activity_warning_is_visible_even_without_status(self):
         with patch.dict(

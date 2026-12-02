@@ -112,6 +112,14 @@ manual-only refresh, cached navigation, no SDK/data connection, unavailable fail
 hiding old results, changed pins clearing cache and always-visible Live warnings.
 <!-- GROUND_TRUTH: streamlit/projects/HostActivity/tests/contract/test_status_source.py; streamlit/projects/HostActivity/tests/contract/test_host_activity.py -->
 
+When `WINTAP_STATUS_EXPORT` is absent, the UI distinguishes an environment with no
+configured compaction coordinator from an invalid configured export. Status and
+Runs now explain that they are optional compaction-coordinator views, and Runs
+labels entries as raw-sensor compaction-run intents rather than general process or
+job history. AppTests cover the unconfigured state on both views and ensure it is
+informational, not an error; malformed/configured export failures remain unavailable.
+<!-- GROUND_TRUTH: streamlit/projects/HostActivity/status_source.py §read_snapshot; streamlit/projects/HostActivity/status_views.py §render; streamlit/projects/HostActivity/tests/contract/test_status_source.py -->
+
 This qualifies advisory consumer behavior, not producer truth/authenticity or a
 consistent dataset. Same-session timestamp checks are not a monotonic sequence or
 whole-session rollback defense. V1 has no catalog, entity dispositions, delivery,

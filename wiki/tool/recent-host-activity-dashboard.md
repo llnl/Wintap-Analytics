@@ -403,7 +403,13 @@ shows stale. Producer observation and app retrieval times are distinct. Timestam
 rollback is refused within the pinned session, not a sequence-based or whole-session
 freshness guarantee. Changed pins/path clear cached summaries; navigation is cached.
 
-Only allowlisted mode/cursor/owner/job/raw-run/maintenance summaries are displayed.
+Status and Runs are optional compaction-coordinator views, not general host or
+process status/history. When `WINTAP_STATUS_EXPORT` is unset, refresh reports that
+no coordinator status export is configured; this is expected in deployments without
+coordinated compaction. Configured exports with missing pins or invalid/unreadable
+content remain **unavailable** rather than being treated as idle or `OPEN`.
+
+Only allowlisted mode/cursor/owner/job/compaction raw-run/maintenance summaries are displayed.
 Roots, authority payloads and free-form block diagnostics are withheld. Reserved is
 not grant delivered. Runs shows bounded raw intent markers, not measured bars:
 `COMPLETED` is reported disposition only, actual launch/finish/certificates are

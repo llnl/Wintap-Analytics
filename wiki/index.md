@@ -275,6 +275,12 @@ snapshot, with case-insensitive selection and an all-usernames option.
 Phase durations and snapshot size are exposed for performance comparison; live
 S3 qualification remains pending.
 
+HostActivity Status/Runs are optional advisory views of the raw-sensor
+compaction coordinator, not general host/process status. An unset export is now
+shown as “not configured” (expected where coordinated compaction is absent);
+configured invalid exports remain unavailable. See
+[[wiki/tool/recent-host-activity-dashboard#Advisory compaction/status subset and pending extensions]].
+
 Sensor-fix workflow: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/brief]] and [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/implementation_plan]] — bounded Linux process evidence/timing/Refresh units and connection-ID cutover are complete. Fresh repeated-exec capture qualified deterministic paired-row DBT selection (valid Refresh, successful exec, fallback), excluding failed attempts. See [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification]] for scoped passes, retained failures and separate follow-ups.
 
 Test cleanup: [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/implementation_plan#Current Linux Tranche]] — HostActivity 59 and PyUtil representative 17 pass; 224 selected PyUtil identities preserved. SmokeTests organization is complete with 100 passing contract/transport/UI cases and no forwarding modules. Remaining validation/PyUtil/coordination slices are separate; the empty one-time RHEL sample is not a future data gate.

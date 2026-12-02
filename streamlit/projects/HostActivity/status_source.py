@@ -220,6 +220,14 @@ def read_snapshot(env=None, *, now=None, high_water=None):
     if now.tzinfo is None or now.utcoffset() is None:
         raise ValueError("Retrieval time must be timezone-aware")
     now = now.astimezone(UTC)
+    env = os.environ if env is None else env
+    if not str(env.get("WINTAP_STATUS_EXPORT", "")).strip():
+        return Snapshot(
+            "not_configured",
+            now,
+            "No compaction coordinator status export is configured for this environment. "
+            "If this deployment does not run compaction, this is expected; coordinator activity is not available here.",
+        )
     try:
         path = Path(env.get("WINTAP_STATUS_EXPORT", ""))
         binding_sha256 = env.get("WINTAP_STATUS_BINDING_SHA256", "")

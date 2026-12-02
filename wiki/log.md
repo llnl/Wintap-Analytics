@@ -3,6 +3,17 @@
 Append-only. Format: `## [YYYY-MM-DD] operation | description`
 Query: `grep "^## \[" log.md | tail -10`
 
+## [2026-12-01] prototype | Clarify optional compaction status and runs views
+
+Added explicit purpose text explaining that Status/Runs are optional advisory
+views of raw-sensor compaction-coordinator exports, not general host/process
+status. When no export path is configured, refresh now reports a distinct
+informational “not configured” state, expected for environments without
+coordinated compaction; configured but invalid exports remain unavailable. Runs
+labels now clarify that entries are compaction run intents. Synthetic source and
+AppTest coverage exercises both Status and Runs in an unconfigured environment.
+<!-- HUMAN-REQUESTED: conversation 2026-12-01. GROUND_TRUTH: streamlit/projects/HostActivity/status_source.py §read_snapshot; streamlit/projects/HostActivity/status_views.py §render; streamlit/projects/HostActivity/tests/contract/test_status_source.py -->
+
 ## [2026-12-01] prototype/verification | Telemetry Explorer local snapshots
 
 Changed Telemetry Explorer to a two-step workflow: explicitly materialize exact

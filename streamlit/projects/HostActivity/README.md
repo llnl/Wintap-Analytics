@@ -123,9 +123,14 @@ first launch if it is not already available.
 
 ## Advisory Status, Runs and Partitions
 
-Navigation also exposes a manually refreshed local producer export. Status reads
-need no dataset/AWS configuration, SDK calls, DuckDB connection or coordinator lock.
-Configure all three deployment values before using **Refresh advisory status**:
+Navigation also exposes optional **Status** and **Runs** views for bounded advisory
+information exported by the raw-sensor compaction coordinator. These views are for
+deployments that run coordinated compaction; they are not general host/process
+status pages. If the current environment does not run compaction, no status export
+is needed and refreshing reports that coordinator activity is not configured here.
+When using the export, reads need no dataset/AWS configuration, SDK calls, DuckDB
+connection or coordinator lock. Configure all three deployment values before using
+**Refresh advisory status**:
 
 ```bash
 export WINTAP_STATUS_EXPORT=/absolute/path/to/coordinator-state/status.json
@@ -144,7 +149,9 @@ producer normally publishes the export with mode `0600`.
 - Supported producer contract: `wintappy.coordination.service.status_page` v1,
   at most 1 MiB and 100 records per kind. Only allowlisted summaries are rendered;
   binding roots, authority payloads and free-form block diagnostics are withheld.
-- Missing/unpinned/unreadable/malformed exports and wrong identities/versions show
+- If `WINTAP_STATUS_EXPORT` is unset, refresh reports **not configured**; this is
+  expected where coordinated compaction is not deployed. A configured but
+  unpinned/unreadable/malformed export or wrong identity/version shows
   **unavailable**, never `OPEN` or zero activity. Observation and retrieval times
   are distinct. An observation over 180 seconds old is visibly stale; age is only
   presentation, never process-death or recovery evidence.
@@ -152,9 +159,9 @@ producer normally publishes the export with mode `0600`.
   sequence; same-second changes and whole-session restarts cannot prove freshness.
   Changed deployment pins/path clear cached summaries. Navigation uses the cache
   and never polls automatically or fetches subsequent ledger pages.
-- **Status** shows reported mode/cursor/owner and reserved/queued counts. Reserved
+- **Status** shows compaction-coordinator-reported mode/cursor/owner and reserved/queued counts. Reserved
   is not grant delivered. Process-lock observation, progress and delivery are unavailable.
-- **Runs** shows bounded raw-run intent markers, sorted by intent time and run ID.
+- **Runs** shows bounded raw-sensor compaction-run intent markers, sorted by intent time and run ID; it is not general host-process/job history.
   Actual launch/finish and completion certificates are unavailable. `COMPLETED` is
   reported disposition only; maintenance `FINISHED` does not authorize reopening.
   Continuations mean incomplete history, not a seven-day or latest-run selection.
