@@ -1,5 +1,15 @@
 # Wintap Ecosystem Wiki Index
 
+Raw sensor compaction: [[wiki/tool/raw-sensor-compaction]] documents the fixed-hour
+DuckDB 2.0.0 PyUtil writer/DBT reader, parent-accepted RC-03 tested scope, operational
+limits, and neutral local/incomplete S3 RC-05 evidence.
+[[wiki/work/raw-sensor-compaction-revisited/family-catalog-v1]] records the 26
+producer-defined v1 routes and type/order rules;
+[[wiki/work/raw-sensor-compaction-revisited/implementation_plan]] and
+[[wiki/work/raw-sensor-compaction-revisited/verification]] track acceptance and
+closeout evidence. Analytics applications' DuckDB 2.x migration remains a separately
+inventoried follow-up.
+
 **Alpha frozen for release, 2026-11-30:** [[wiki/ALPHA_KNOWN_ISSUES]] — concise
 release limitations and evidence links.
 [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/alpha-release-pr-draft]] —
@@ -1009,8 +1019,9 @@ completed and six deletion-check failures were preserved with partial outputs.
 The mitigated fresh-copy rerun then completed all 24/24 hours with zero deletion
 failures, 240/240 partitions and a zero-delta 57,047,250-row immutable-baseline
 verification; copy took 443.653 s and hourly processing 731.664 s.
-Broad transport/fault coverage and the representative shard/performance benchmark
-remain pending.
+Raw-sensor compaction MILESTONE 4 records bounded RC-03 tested-scope acceptance,
+neutral local RC-05 shard/reader measurements, and incomplete S3 worker scaling (no
+retry or expansion authorized): [[wiki/work/raw-sensor-compaction-revisited/verification]].
 Object filenames may change while
 the partition scheme is preserved. Daily rollup and cron are deferred; the
 implemented upload-time partition behavior is recorded in

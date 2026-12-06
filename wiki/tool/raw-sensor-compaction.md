@@ -1,176 +1,142 @@
 ---
-title: "Raw sensor hourly compaction"
+title: "Raw sensor fixed-hour compaction"
 type: tool
 confidence: high
 grounded_by:
   - ../Wintap-PyUtil/extras/raw-sensor-compact/README.md
-  - ../Wintap-PyUtil/extras/raw-sensor-compact/pyproject.toml
   - ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/cli.py
-  - ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/compaction.py
-  - ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/engine.py
-  - ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/inventory.py
-  - ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/deletion.py
+  - ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/contracts.py
+  - ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/local_compaction.py
+  - ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/s3_compaction.py
+  - ../Wintap-PyUtil/wintap_dbt/README.md
   - ../Wintap-PyUtil/wintap_dbt/macros/paths.sql
-  - ../Wintap-PyUtil/wintap_dbt/models/silver/process.sql
 policy: agent-editable
-last_validated: 2026-11-13
+last_validated: 2026-12-06
 repo_scope: cross-repo
 implementation_area: data-pipeline
 event_domain: cross-domain
 audience: developer
 status: draft
-source_paths: extras/raw-sensor-compact
-tags: [raw_sensor, parquet, duckdb, compaction, s3, fixed-root]
+source_paths: extras/raw-sensor-compact; wintap_dbt
+tags: [raw_sensor, parquet, duckdb, compaction, s3, fixed-hour]
 ---
 
-# Raw sensor hourly compaction
+# Raw sensor fixed-hour compaction
 
-Wintap-PyUtil owns the isolated `extras/raw-sensor-compact/` Python/UV tool,
-pinned to **DuckDB 2.0.0**, and the dual-root DBT consumer. The main pipeline's
-DuckDB 1.5.6 environment and sensor code remain unchanged. Wintap-Analytics hosts
-the shared wiki, feature planning and verification records. The human requested
-this ownership relocation on 2026-11-12; compaction behavior is unchanged.
-Current decision: [[wiki/decision/raw-sensor-compaction-fixed-hours-and-manual-cleanup]].
-The earlier UUID generation/manifest design is superseded, not an available mode.
+Wintap-PyUtil owns the standalone `extras/raw-sensor-compact/` writer and DBT
+consumer. The supported Python/DBT engine baseline is **DuckDB 2.0.0**. The writer
+uses fixed UTC family/hour tasks, source-only raw Parquet, retained originals, fixed
+v1 output contracts, and direct local or S3 Parquet writes. Entity/coordinator state,
+source deletion, checkpointing and automatic retry are not part of this route.
+Analytics retains this shared documentation and the feature evidence in
+[[wiki/work/raw-sensor-compaction-revisited/implementation_plan]] and
+[[wiki/work/raw-sensor-compaction-revisited/verification]].
 
-**S3 cleanup (2026-11-12):** the human subsequently requested removal of all
-artifacts created by this work. Removed 443 objects in its test prefixes plus
-the two initial pidstat/host outputs at `lintap/compacted` for day 20261111/hour
-08. All 399 original raw-source hashes matched before/after; no source deletion
-or production cutover. Historical test results below are preserved, but their
-S3 fixtures no longer exist. Saved-copy commands are historical; new live tests
-require fresh approved fixtures. See
-[[wiki/work/raw-sensor-file-aggregation/verification]] §S3 Artifact Cleanup.
+<!-- GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/README.md; ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/cli.py; ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/contracts.py -->
 
-## Layout And Commands
+## Layout, invocation and task boundaries
 
 ```text
-source: lintap/raw_sensor/<event>/dayPK=YYYYMMDD/hourPK=HH[/protoPK=...]/...
-dest:   lintap/compacted/<event>/dayPK=YYYYMMDD/hourPK=HH[/protoPK=...]/<merged>.parquet
+<raw_sensor>/<event>/dayPK=YYYYMMDD/hourPK=HH/**/*.parquet
+<raw_sensor>/raw_process_conn_incr/dayPK=YYYYMMDD/hourPK=HH/protoPK=tcp|udp/<file>.parquet
+
+<compacted>/<event>/dayPK=YYYYMMDD/hourPK=HH/*.parquet
 ```
 
-`plan`, `compact`, `verify` use explicit **direct event roots**: `--source-root`,
-`--destination-root`, whole UTC `--start-hour`/`--end-hour` (inclusive/exclusive),
-optional repeated `--event-type`. `compact` needs `--target-size-bytes`; the
-benchmark-selected default remains open. Full examples:
-[package README](../../../Wintap-PyUtil/extras/raw-sensor-compact/README.md).
-From the PyUtil repository root:
+Network source inventory permits only canonical TCP or UDP protocol leaves. The
+compacted output is flat and stores `protoPK` as a physical VARCHAR field. Each
+task covers one whole UTC hour, and the CLI range is inclusive start/exclusive end.
+Assign non-overlapping ranges and one writer per output family/hour. If output
+already exists, it is skipped; failure after COPY may leave partial visible output
+and requires manual inspection before any separately authorized retry. Source files
+are not deleted or modified.
 
-```bash
-uv run --project extras/raw-sensor-compact --locked raw-sensor-compact --help
+Example from the PyUtil root:
+
+```sh
+uv run --project extras/raw-sensor-compact --locked raw-sensor-compact \
+  --source-root s3://<bucket>/<raw-prefix> \
+  --destination-root s3://<bucket>/<isolated-compacted-prefix> \
+  --start 2026-11-25T21:00:00Z --end 2026-11-25T22:00:00Z \
+  --families raw_process_conn_incr raw_process raw_process_file pidstat \
+  --worker-id <operator-label> --profile <configured-profile> \
+  --report-jsonl /path/outside/source-and-destination/report.jsonl
 ```
-<!-- GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/cli.py -->
 
-## Merge, Skip And Failure Semantics
+See the [package README](../../../Wintap-PyUtil/extras/raw-sensor-compact/README.md)
+for all limit flags and local examples. No STS preflight or AssumeRole flow is used.
+S3 credentials use the configured credential chain, with narrowly classified
+credential-resolution fallback to an in-memory resolved secret. Permission denial
+does not cause fallback.
 
-For each event/day/hour, **if destination exists, skip; else merge**. Skip occurs
-before source discovery/Parquet reads. Any S3 object under the hour or an existing
-local hour directory counts, including partial output/markers/empty local folders.
-The hour parent governs optional TCP/UDP leaves: existing TCP skips the whole hour.
+<!-- GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/cli.py; ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/s3_compaction.py; ../Wintap-PyUtil/extras/raw-sensor-compact/README.md -->
 
-Merge is name-aligned `UNION ALL`, with no sorting/deduplication/event-time filter.
-All recorded telemetry rows/fields survive; missing columns become NULL. Identical
-types or signed-integer widening accepted; other drift fails before writing that
-hour. Non-NULL physical hive values must agree with directories. Each leaf's actual
-output schema/counts are reread and its source/merged row totals/delta reported.
-Multi-file success requires fewer output objects; filename consistency is not required.
-<!-- GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/compaction.py; ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/engine.py -->
+## Fixed-contract validation and resource semantics
 
-**Existence is not verified completion.** Failed/partial files remain directly
-visible and reruns skip them until manually cleaned. One writer per destination;
-do not read an hour during merge. No run IDs/manifests/conditional PUT/atomic
-publication or automatic failed-output cleanup. Source is retained by default.
-`compact --delete-source` validates **every leaf in the event/hour** before
-deleting its whole source prefix, including markers. All event families for an hour
-are compacted/validated before deletion attempts begin. `--grace-minutes` defaults
-to 10 (minimum 5); preflight rejects selected hours younger than UTC end plus grace.
-The human accepts rare clock skew under the deployment's UTC upload-partition
-contract. S3 deletion uses bounded exact-prefix confirmation retries after a
-successful delete response; exhaustion remains fail-closed and reports sampled
-remaining keys and safe response metadata. A deletion failure for one event is
-reported without aborting other event compactions. Local deletion refuses symlinks.
-An existing destination is never a source-delete trigger. Use
-`reconcile-delete --confirm-delete` to validate and explicitly clean source prefixes
-left behind by a prior run.
-Original live rollout is not authorized; deletion tests use isolated copies.
-Daily rollup/scheduling/lookback remain deferred.
-<!-- GROUND_TRUTH: wiki/work/raw-sensor-file-aggregation/interview.md §Dual-Root DBT And Prefix Deletion Approval; ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/deletion.py; ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/compaction.py -->
+The v1 catalog defines 26 fixed ordered family schemas. Missing nullable source
+fields become typed NULLs; unknown fields, incompatible types, invalid nesting and
+partition/protocol conflicts fail. Day/hour and network protocol partition values
+are physical VARCHAR output columns. Source/output validation checks schema, row and
+payload aggregates, variants, metadata/footer identity and object inventories.
+Independent bounded `EXCEPT ALL` comparisons are test/evidence oracles, not an
+unbounded production sort.
 
-`verify` opens a fresh DuckDB connection and compares the union of source/output
-leaf keys. Count mismatch exits 1; invalid input/read/schema/drift errors exit 2.
-Empty/skip is explicit. Count equality cannot detect same-count edits or balanced
-dropped/extra rows. Inventory rechecks assume immutable sources/quiescent windows,
-not atomic snapshots; late arrivals do not rebuild existing destinations.
-Run source/output `verify` before deletion or in retain-source mode; after
-migration compare unioned inputs/DBT results to a saved baseline. Merge reports
-retain both totals and delta before source deletion. Deletion failures identify
-source/destination hour and phase with confirmation/remaining-key details; the
-command exits 2 with `completed_with_deletion_errors`, and
-`reconcile-delete --confirm-delete` is the manual recovery path before DBT.
+Resource/report fields have limited scopes:
 
-## Runtime And Evidence
+- `boto_s3_operations` counts boto3 SDK operations only. It excludes DuckDB
+  `httpfs` HEAD/GET/PUT/multipart traffic and retries.
+- `boto_footer_bytes` is bytes returned by boto3 ranged footer GETs, not all bytes
+  transferred. `source_object_bytes` is an inventory-size sum, not transfer volume.
+- Input object/byte limits are checked before COPY. Output object/file/stored-byte
+  limits are checked after COPY; they are acceptance checks, not hard write caps.
+- DuckDB interrupts and HTTP timeout/retry settings do not guarantee termination of
+  an in-flight HTTP request or a hard process/network deadline. DuckDB memory and
+  spill limits bound engine settings, not all process resources.
+- Reports include per-task identity, stage, elapsed time and sanitized outcome. Keep
+  reports and spills outside source/destination trees and follow local privacy policy.
 
-Frozen boto3/DuckDB identity and resolved profile endpoint, path-style HTTP(S),
-temporary secrets and httpfs setup; no credential refresh. Default 2 threads,
-1 GB memory/spill, 300-second cooperative timeout, 24 hours/10,000 processed source
-files. Skips do not consume file caps. Secrets/backend details are suppressed;
-report paths and spill still require appropriate privacy handling.
+`httpfs` is loaded first; installation is attempted only if loading fails. Review
+the package README for the current complete explanation.
 
-Live fixed-root test at `lintap/compacted`, pidstat/host on 2026-11-11 08:00 UTC:
-**897,395 rows preserved, 29 → 2 objects, all 29 source hashes unchanged**. Fresh
-verification passed; second run skipped both hours and output hashes stayed
-unchanged. Pidstat bytes grew 3.37× under current settings; this is not a measured
-compression/scan improvement. Broader live families, multipart failures/expiry,
-and representative shard benchmark remain open.
-<!-- GROUND_TRUTH: wiki/work/raw-sensor-file-aggregation/verification.md §Fixed Destination Tests -->
+<!-- GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/s3_compaction.py; ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/local_compaction.py; ../Wintap-PyUtil/extras/raw-sensor-compact/README.md -->
 
-PyUtil now scans `<dataset>/raw_sensor/<event>/...` plus
-`<dataset>/compacted/<event>/...`, with optional direct `WINTAP_DBT_COMPACTED_ROOT`
-override. Partition globs, event existence, aliases, optional columns and preflight
-include both stores. No overlap suppression; run DBT after successful migration
-and rebuild bronze as well as materialized downstream models. Existing bronze
-views bind discovered file globs and must not be reused after raw deletion.
-<!-- GROUND_TRUTH: ../Wintap-PyUtil/wintap_dbt/macros/paths.sql; ../Wintap-PyUtil/wintap_dbt/README.md §Compaction migration contract -->
+## Accepted test scope and performance status
 
-Compaction baseline qualification: **107 compactor passes/2 opt-in skips** and **299 PyUtil
-passes/2 opt-in skips**. Full local migration matches all 54 models (139 gates
-per raw/mixed/compacted state). Copied live S3 host/pidstat migration matches 4
-models/897,395 rows, deletes 29 copied objects and preserves all original hashes.
-Full available-family live qualification is recorded below; broader datasets,
-resource/transport qualification and rollout remain pending.
-<!-- GROUND_TRUTH: wiki/work/raw-sensor-file-aggregation/verification.md §Dual-Root DBT And Prefix-Deletion Tests -->
+Parent acceptance for RC-03 is scoped to the tested direct fixed-hour S3 route:
+bounded representative process, network (both TCP and UDP), process-file, and
+pidstat fidelity with independent fixed-contract comparisons, plus earlier two-hour
+pidstat independent workers and a selected compacted DBT network reader check. This
+does not certify every family/history, every failure/resource combination, or a hard
+network deadline. Detailed retained outputs and exact evidence are in the linked
+verification record.
 
-Expanded live-copy full builds pass 139 gates in raw and mixed states, but strict
-results differ. A fresh unchanged-input mixed rebuild also differs: existing
-unordered `ANY_VALUE` representatives can change derived identities/downstream
-counts. The human accepts this existing quality debt as **non-blocking** for
-compaction. Explicit diagnostic mode retains exact bronze/schema/unaffected-model
-gates and reports affected differences. The initial fixture stopped after host
-migration (394 raw copies intact); a fresh all-family rerun **passed**. Across
-raw/mixed/compacted states, all 54 models build with 139 gates, all 11 bronze
-results/all schemas match, and 2,668,265 rows are conserved. The rerun deletes
-399 copied sources → 10 outputs and verifies all 399 original hashes unchanged.
-Thirty-six model results match across every state; differences in 18 affected
-models remain diagnostics, not repaired semantics or full downstream-equivalence.
-Historical full DBT fixture (now removed):
-`s3://lintap-alpha/compaction-tests/dbt-union-all-20261112-02`, day 20261111/hour 08.
-Registry/image-load remain absent. See
-[[wiki/tension/dbt-arbitrary-representatives-vs-compaction-equivalence]].
-<!-- GROUND_TRUTH: wiki/work/raw-sensor-file-aggregation/verification.md §Full-Model Live-Copy Expansion; ../Wintap-PyUtil/wintap_dbt/models/silver/process.sql -->
-<!-- GROUND_TRUTH: wiki/work/raw-sensor-file-aggregation/verification.md §Accepted ANY_VALUE Diagnostics And All-Family Rerun; ../Wintap-PyUtil/wintap_dbt/README.md §Read-only full-model test of the surviving compacted copy -->
+RC-05 local shard-size and reader comparisons use correctness gates and include all
+writer validation. The local component is complete with neutral, scoped evidence;
+the separate real-input 1/2/4-worker S3 scaling component is incomplete. No speedup is
+promised and no repeated runs are required until a favorable result. Measurements
+are recorded in the feature verification. The 1.2-million-row synthetic local run
+was neutral/inconclusive: median validated writer times were 1.263/1.241/1.236 s at
+64/128/256 MiB, with output shard counts 2/1/1; the reader-mode timings were also
+near-equal. DuckDB 2.0.0 default row groups matched explicit 122,880 rows, so no
+override was added. Retain the 128 MiB target as an operational default, not a
+performance claim. The benchmark used one approximately 96 MiB raw file; it does not
+test many-small-file overhead or demonstrate the principal expected compaction
+benefit. Treat that as an unmeasured follow-up, not a reason to repeat this bounded
+benchmark. The real-input S3 1/2/4 worker comparison is incomplete: 1- and
+2-process attempts had credential/timeout failures, and no 4-worker run was made.
+No scaling conclusion is supported; all written isolated outputs remain retained.
 
-Feature context: [[wiki/work/raw-sensor-file-aggregation/brief]],
-[[wiki/work/raw-sensor-file-aggregation/implementation_plan]],
-[[wiki/work/raw-sensor-file-aggregation/verification]], and scheduling dependency
-[[wiki/todo/raw-sensor-upload-time-partition]].
+<!-- GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/README.md; ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/cli.py; wiki/work/raw-sensor-compaction-revisited/verification.md -->
 
-## Optional durable entity phase — 2026-11-12
+## DBT reader and runtime removals
 
-[[wiki/tool/durable-process-entity-manager]] now adds an opt-in process-entity
-phase before raw merge/deletion, with source inventory binding and persisted
-snapshot verification. Raw COPY/duplicate/NULL/skip/grace semantics remain unchanged.
-DBT ancestry uses separate state/context relations, not injected raw events.
-Current combined regressions are 132 extra and 310 main passes; isolated synthetic
-S3 qualification restores 33 seed paths without changing summary populations.
-Production scheduling/capacity/bootstrap remains deferred; earlier compaction
-qualification above is historical, separate evidence.
+DBT explicitly selects raw or compacted mode. Compacted scans use flat hourly files,
+the generated fixed catalog, and `hive_partitioning=false, union_by_name=false`;
+network protocol is physical data. Compacted completeness is an operator assertion
+plus selected-window contract preflight, not inferred from an empty family. See the
+[DBT README](../../../Wintap-PyUtil/wintap_dbt/README.md) for setup and selected-window
+commands. The greenfield PyUtil route has removed the prior entity/coordinator
+runtime and associated DBT hooks/models/tests; Analytics application migrations to
+DuckDB 2.x remain a separately inventoried follow-up and are not implied complete.
+
+<!-- GROUND_TRUTH: ../Wintap-PyUtil/wintap_dbt/README.md; ../Wintap-PyUtil/wintap_dbt/macros/paths.sql; ../Wintap-PyUtil/wintap_dbt/macros/validate_source.sql; ../Wintap-PyUtil/extras/raw-sensor-compact/README.md -->

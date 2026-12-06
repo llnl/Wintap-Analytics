@@ -3,6 +3,37 @@
 Append-only. Format: `## [YYYY-MM-DD] operation | description`
 Query: `grep "^## \[" log.md | tail -10`
 
+## [2026-12-06] verification | Raw sensor compaction MILESTONE 4 closeout
+
+Recorded parent acceptance of RC-03 for its bounded tested scope, local synthetic
+RC-05 size/reader measurements, DuckDB 2.0.0 row-group default comparison, and
+inconclusive incomplete S3 worker scaling. Parent's final M4 review was incorporated:
+the benchmark's 128 MiB fixture reader now retains all shards, a small two-shard
+regression verifies all reader modes and omission detection, and one-file input is
+explicitly not a many-small-file speed-benefit claim. Updated canonical compaction
+tool page, index, design/interview/handoff/implementation plan and verification;
+recorded the separate Analytics DuckDB 2.x application inventory. Credential failure
+cause is undetermined from retained diagnostics; a separate sibling command ended
+with harness timeout. No remote retry or expanded benchmark was made. Existing
+isolated S3 outputs are retained; no cleanup, commit, push or deployment was
+performed. RC-07 corrections are complete and ready for parent final acceptance.
+<!-- GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/scripts/rc05_benchmark.py; ../Wintap-PyUtil/extras/raw-sensor-compact/README.md; wiki/tool/raw-sensor-compaction.md; wiki/work/raw-sensor-compaction-revisited/verification.md -->
+
+## [2026-12-05] planning | Raw sensor compaction re-visited
+
+Created a greenfield, file-only compaction feature plan on
+`feature/raw-sensor-compaction-revisited`, based on the current Analytics feature
+branch. The human retained the fixed-hour/skip/manual-cleanup baseline, specified
+raw_sensor-only input and larger hourly shards, and defined catch-up parallelism
+as isolated workers sharing S3 with explicit disjoint UTC ranges and one writer
+per hour. Entity cache/context functionality is removed entirely. Source deletion,
+shard sizing, worker-pool need, and performance acceptance remain design questions.
+This branch contains Analytics wiki artifacts only; future PyUtil implementation
+requires separate authorization. See
+[[wiki/work/raw-sensor-compaction-revisited/brief]].
+
+<!-- HUMAN-REQUESTED: conversation 2026-12-05. -->
+
 ## [2026-12-01] prototype | Clarify optional compaction status and runs views
 
 Added explicit purpose text explaining that Status/Runs are optional advisory
@@ -11159,3 +11190,90 @@ identity, S3 upload partition binding, test/tooling and SDK changes across the f
 feature history, alongside the attribution repairs and alpha freeze. Clarified that
 earlier changes landed via PR #76 and are distinct from the current incremental diff
 against develop. Grounded in branch history and the PR #76 squash commit; no source changes.
+
+## [2026-12-05] design | File-only compaction with uniform event-family schemas
+
+Completed the first implementation-design round for
+[[wiki/work/raw-sensor-compaction-revisited/design]]. Incorporated the human's
+no-UNION_BY_NAME output goal: fixed cross-hour family contracts, nullable wide
+process/stop and TCP/UDP projections. Read current PyUtil/producer/consumer source
+and performed authorized read-only S3 inventory/footer inspection: 29 sampled
+files, 97,296 footer bytes; process/network variants confirm the schema split.
+Proposed flat hourly network shards, immutable packaged contracts, independent
+workers, retain-source-first with compacted-only consumption, and entity/coordinator
+removal across package/DBT entry points. These design choices await review.
+Updated brief, schema proposal, source review, plan, handoff, verification and index.
+No code edits, S3 writes, deletion or performance benchmark; only schema fields and
+aggregate evidence retained. Future PyUtil reader/removal scope needs confirmation.
+
+## [2026-12-05] design decision | Retain sources and derive schemas from producers
+
+Human approved raw-file retention for initial compaction implementation/qualification;
+optional deletion is deferred. Updated revisit brief, design, interview, plan,
+handoff, verification and index. Shifted schema definition to producer models,
+serializer projections and final writers, with recorded footers as compatibility
+checks. Source review confirms model-only definitions miss serializer additions
+and overrides; added producer map and file/pidstat typed candidates in
+[[wiki/work/raw-sensor-compaction-revisited/schema-contract]]. Full enabled-family
+catalog and physical timestamp qualification remain open. Local read-only source
+review only; Analytics wiki changes, no sibling implementation or S3 operations.
+
+## [2026-12-05] design closure | Producer-derived compaction v1 catalog and handoff
+
+Completed [[wiki/work/raw-sensor-compaction-revisited/family-catalog-v1]]: 26
+source-defined routes, exact ordered schema expansion, nullable fields, unsigned
+integers, timestamp annotations and explicit rejection of unsupported physical
+variants. Read-only cross-check sampled all 17 listed dataset families: 17 footers,
+44,499 bytes including trailers, 87 SDK calls including preliminary root discovery;
+no row payloads or S3 writes. In-memory SQL type/value probes passed on DuckDB
+1.5.6/2.0.0; isolated Python datetime fetch requires absent pytz, recorded separately.
+Expanded concrete DBT/config/coordinator removal checklist and finalized the
+authorization-gated implementation sequence. Ten frontmatters, 74 grounding paths,
+53 links and all 14 default-route maps checked against live C# definitions.
+This freezes the design baseline, not runtime qualification. PyUtil branch/code
+authorization, final layout/reader review and benchmark acceptance remain open.
+
+## [2026-12-05] implementation dispatch | Luna compaction worker authorized
+
+Human authorized the Luna worker to begin PyUtil implementation with milestone
+feedback and parent-led iteration. Target branch `feature/raw-sensor-compaction-revisited`
+was created from PyUtil's open workflow branch
+`feature/implement-sensor-fixes-and-cleanup-test-code` at `11828104deea`.
+Updated the handoff's active authorization; first milestone is RC-01/02 local
+schema/projection/compaction fidelity. Recommended design supplies the implementation
+baseline, raw retention remains mandatory, benchmark gates remain provisional,
+and isolated S3 write destination selection remains separate from local work.
+
+## [2026-12-05] implementation direction | DuckDB 2.0+ downstream baseline
+
+Human selected DuckDB 2.0+ for the compactor and downstream analytics, retaining
+the sensor's existing .NET DuckDB integration. Steered Luna to use a concrete 2.x
+pin, align PyUtil dependencies and verify DBT compatibility, superseding the
+1.5.6 consumer qualification target. Earlier dual-version probes remain historical
+evidence. Other downstream repository pins are to be inventoried for follow-up;
+the active implementation source scope remains PyUtil.
+
+## [2026-12-06] review | Raw sensor compaction implementation closeout accepted
+
+Parent reviewed the final multi-shard benchmark correction and targeted regression
+and accepted RC-07 closeout. RC-01/02, RC-03 and RC-04 retain their documented tested
+scope; local RC-05 results are neutral, while remote 1/2/4-worker scaling remains
+incomplete after authentication/timeout failures. No STS cause was established.
+Known retained S3 inventories total 42 objects / 3,297,360 bytes across three
+recorded prefixes; this is not an all-session census. Raw retention continues.
+Work remains uncommitted and undeployed; Analytics application runtime upgrades
+remain a separate follow-up. See
+[[wiki/work/raw-sensor-compaction-revisited/implementation_plan]] and
+[[wiki/work/raw-sensor-compaction-revisited/verification]].
+
+## [2026-12-06] qualification preparation | Human-operated EC2 Graviton test
+
+Human authorized committing the reviewed implementation and preparing a remote
+Linux/Graviton qualification bundle, using the existing bucket via an EC2 instance
+role. Test-specific scripts/configuration and results belong in an isolated S3
+prefix, outside Git. PyUtil implementation committed as
+`41afb9c2ebd051452ec90789b5b08cf824884e04` on
+`feature/raw-sensor-compaction-revisited`. Preparing preflight diagnostics before
+matched 1/2/4-worker tests; no EC2 execution or performance result is claimed.
+No STS identity check or static keys are needed by the planned harness. Repositories
+will be transferred by Git bundles so remote testing does not require a push.
