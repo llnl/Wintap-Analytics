@@ -20,12 +20,352 @@ tags: [feature-work, verification, raw_sensor, parquet, compaction]
 
 # Verification: Raw Sensor Compaction Re-visited
 
+## Final disposition
+
+All 269 frozen hours through December 7 00 UTC exclusive are verified complete;
+raw data remains retained. Five partial-hour rebuilds succeeded and their archive
+was deleted after full receipt/output verification. Compacted-only DBT passed a
+verified real-hour full build (54 models, 97 tests, two hooks). Reviewed implementation
+tests pass: 79 compactor tests and 287 repository tests. Human authorizes final
+temporary test-data cleanup and commits. Earlier checkpoint narratives below retain
+their historical scope; this disposition supersedes their pending-work statements.
+PyUtil implementation/docs committed as `22631c5` on the existing feature branch.
+Operational EC2 bundles remain pinned to their tested throughput revision; this
+commit does not imply an automatic remote checkout or launcher update.
+
+Authorized temporary-data cleanup removed 81 additional objects / 32,813,898 bytes:
+synthetic qualification fixtures and interrupted-test marker, EC2 serial/parallel
+qualification output shards, and synthetic preflight Parquet objects. Exact inventoried
+objects were conditionally deleted and absence checked. Canonical raw/compacted data,
+completion receipts, verification reports and reusable operational launchers remain
+retained. Cleanup audit is stored in S3 operational state outside Git. The separately
+deleted five-hour archive contained 46 objects; no raw-retention policy changed.
+
+## Canonical catch-up baseline and throughput revision
+
+### Final untouched-hour continuation — completed
+
+Recovery v5 final status and completion marker confirm all five rebuilt hours
+completed with no failures in 203.42 seconds. Input 18,835 files / 1,301,830,930
+bytes / 44,487,311 rows became 75 shards / 453,956,042 bytes, matching metadata
+row counts. All 269 frozen hours now have reported completion across the attempts.
+Human authorizes deletion of the five-hour archive after full completion verification.
+Parent checked every hour's receipt against frozen source identity and the current
+complete destination inventory before deleting the isolated archive. Final verification
+passed for all 269 hours: 555,221 source files / 25,294,569,717 bytes compacted into
+3,195 files / 8,184,439,074 bytes; reported source/output rows both 1,130,246,376.
+Validation checked frozen source identities, complete per-family receipts, current
+destination identities and matching reported row counts; no full payload comparison
+or new raw inventory was performed. Scope ends at December 7 00 UTC exclusive.
+
+After verification, deleted the 44 archived partial shards plus the archive manifest
+and cleanup marker (46 objects), and confirmed the isolated archive prefix empty.
+Final verification and archive-deletion audit records remain in the operational state
+prefix, outside the deleted archive. Raw sources and canonical compacted output remain
+retained. All frozen catch-up and partial-hour recovery work is complete.
+
+Human authorizes archiving and removing the five partial-hour outputs before a
+whole-hour rebuild. Serial read-only inventory identifies exactly 44 objects /
+55,806,731 bytes; retained raw input for these hours totals 18,835 files. Initial
+threaded local SDK inspection exited with a segmentation fault; serial inspection
+completed. Archive operation verifies SHA-256 readback of each copied object before
+conditional removal, rechecks absence of completion receipts and exact destination
+inventory, and retains a manifest in the isolated S3 temporary prefix. Execution
+completed: all 44 archive objects passed SHA-256 readback (55,806,731 bytes), all
+44 original partial objects conditionally removed, and all five destination hours
+confirmed empty. Raw sources unmodified. Archive manifest and cleanup completion
+record were retained under the isolated S3 recovery prefix until the final authorized
+archive deletion documented above.
+
+Prepared a recovery-only wrapper around the unchanged tested v4 launcher, with a
+new attempt and an exact five-hour selection check. Reuses v2 frozen inventory and
+qualification, preserving all valid receipts. Shell syntax check passes; launcher
+byte comparison confirms unchanged implementation. Maximum eight workers dispatches
+only the five selected tasks. No implementation update is needed on EC2.
+Recovery bundle published as five objects; all S3 readback bytes matched.
+
+Retrieved v4 final status and completion marker: all 112 selected hours complete,
+no failures or remaining selected tasks, twelve workers, 1,152.38 seconds (19m12s).
+373,356 source files / 16,406,915,893 bytes / 701,245,514 rows became 1,483 shards /
+5,136,361,256 bytes with matching metadata row counts. Rate 323.988 files/s.
+Mean host CPU 8.8%, sampled peak 17.8%; observed aggregate compactor RSS peak
+4,338,089,984 bytes; minimum available memory 60,347,244,544 bytes. Host network
+receive mean/peak 17.48/54.73 MB/s; transmit mean/peak 7.01/21.96 MB/s.
+Counters remain host-wide and sampled; DuckDB HTTP request counts unmeasured.
+
+At the v4 checkpoint, 264 of 269 hours had completed across all attempts;
+five partial hours remained (December 1 at 05 UTC, December 2 at 06 UTC,
+December 3 at 18 and 21 UTC, December 4 at 21 UTC). No untouched eligible hours
+remain before the exclusive December 7 00 UTC cutoff. Raw sources and partial
+outputs were retained. Partial recovery and bounded live DBT qualification subsequently
+passed as documented above; later-cutoff input remains a separate follow-up.
+
+### Compacted-only DBT entry point — local acceptance
+
+#### Bounded real completed-hour qualification — passed
+
+Luna built the full compacted-only target against the verified December 4, 05 UTC
+hour. The frozen inventory digest/catalog matched the current contract; bounded
+receipt verification matched source identity and current destination inventory:
+3,811 source objects / 225,597,827 bytes became 15 compacted objects / 74,967,510 bytes
+across 15 present families; 11 catalog families absent. Only after verification was
+the selected window asserted complete. S3 inputs were read-only; derived DuckDB,
+configuration and logs stayed in isolated local temporary storage outside Git.
+
+Parent independently read `run_results.json`: 54 successful models, 97 passing data
+tests, two successful hooks; no other statuses. DBT reported elapsed time 27.57 seconds
+for this bounded run, not a downstream-query performance benchmark. Full build
+contained 33 table and 21 view models. Compiled scan inspection reported eight S3
+references, all in the selected compacted hour with no raw or other-hour references.
+
+Aggregate output evidence: process bronze/silver/summary 54,520 / 29,027 / 28,395;
+network bronze 90,457 (62,039 TCP + 28,418 UDP), with summary totals matching silver
+aggregates; file bronze 437,353 and summary 5,694; pidstat bronze/silver 2,744,618
+and summary 5,117; host bronze/silver 37. Absent SELinux staging families built empty.
+These are layer-specific facts, not a requirement that transformed row counts match.
+Live build deliberately inherited raw input mode to exercise the Make target override.
+No source changes were needed for this qualification. Accepted for this single
+completed-hour scope; wider-window/full-history qualification remains unclaimed.
+
+Parent accepts the second Luna worker's tested local slice after two review repairs:
+force compacted input despite Make command-line/environment precedence, and execute
+the full default build rather than only selected model chains. `make dbt-build-compacted`
+and `make dbt-test-compacted` select compacted input independently of the existing
+`dev` DBT profile. Make now puts project/profile options after DBT subcommands.
+
+Full synthetic build covers process lifecycle/nullable STOP fields, TCP/UDP summaries,
+file totals, host, pidstat and sparse families; assertions check compacted physical
+partition types, disabled name union/Hive inference and exclusion of raw-only sentinel
+rows. The fixture build runs with conflicting Make/environment raw selections to
+exercise the dedicated target's override. No S3 or canonical data operation performed.
+Completeness of the chosen window remains an explicit operator assertion; footer
+validation and directory presence do not certify that all expected hours exist.
+
+Worker verification: `uv run --locked --dev python -m pytest -q` — 287 passed in
+48.10 seconds; focused compacted/config suite — 31 passed; Black and diff checks pass.
+Parent reviewed Makefile, both READMEs and `tests/test_compacted_inputs.py`. Changes
+were accepted for the later authorized commit. Full local build success is not live-data or
+populated-fixture coverage of every family/model.
+
+### Twelve-worker catch-up stopped after isolated COPY failure
+
+Final S3 status is failed after 475.95 seconds, with 133 completed hours and one
+failed hour (December 1, 05 UTC); active tasks drained after dispatch stopped.
+Successful work: 91,043 files / 2,949,118,388 bytes / 219,049,549 rows into 1,366
+shards / 978,575,733 bytes, matching metadata row counts. Mean host CPU 11%, peak
+observed compactor RSS 3,466,436,608 bytes; minimum available memory 60.80 GB.
+No memory-pressure cause established. Measured 191.286 completed files/s spans a
+different small-hour mix and aborted dispatch; not a matched comparison with tune8.
+
+The failed hour completed three families, then failed `raw_eventlogevent` during
+COPY. Destination inspection found those three outputs and zero objects for the
+failed or later families. Original generic error hid the underlying engine cause.
+Parent copied all 31 failed-family source files through the same grouped projection
+into temporary local ZSTD Parquet: 1,587 rows, 0.857 seconds, no S3 writes. This does
+not reproduce the EC2/S3-output path or establish root cause. Diagnostic repair is
+delegated; no retry, deletion or partial-hour acceptance has occurred.
+
+Across all attempts: 152 completed of 269 frozen hours; 112 untouched eligible
+hours / 373,356 files / 16,406,915,893 bytes; five partial hours retained separately.
+Preparing fresh continuation from saved source inventory with destination/receipt
+refresh and inherited successful tuning evidence, twelve workers, no raw re-inventory.
+Continuation launcher tests: 53 passed in 7.589 seconds, including missing inherited
+qualification rejection and assigning every pending hour to catch-up without
+reserving new tuning cohorts. Existing source-inventory reuse, destination exclusion,
+receipt and dispatch tests also pass. Continuation retains deployed compactor pin;
+diagnostic repair proceeds separately.
+
+COPY diagnostic worker completed parent-requested redaction repairs. Engine class
+and bounded reason now propagate into JSONL; regression covers quoted multiword
+credentials, address/token redaction and preserving HTTP status detail. Parent
+reviewed the diff. Worker command
+`PYTHONPATH=extras/raw-sensor-compact/src .venv/bin/python -m pytest extras/raw-sensor-compact/tests -q`
+passes all 79 tests with PyArrow in the main environment; Ruff and diff checks pass.
+Earlier worker main repository suite passed 283 tests. Changes were accepted for
+the later authorized commit; v4 stays pinned to its existing throughput revision. This diagnostic
+improvement cannot recover the original hidden COPY exception or establish its cause.
+
+### Optimized eight-worker result and catch-up selection
+
+Subsequent human direction: catch-up has not started; increase to twelve workers.
+Preparing a launcher-only extension preserving v2 config, inventory, receipt settings
+and completed tuning markers. Per-worker resources stay four CPU threads, 4 GB engine
+memory, 4 GB spill, eight metadata lanes and sixteen async I/O threads: aggregate
+ceilings 48 CPU threads / 48 GB engine memory / 48 GB spill. Twelve-worker throughput
+is unmeasured; eight-worker estimates below remain measured-reference estimates.
+Launcher extension passes 53 tests, including twelve-worker dispatch cap, completion
+and drain. Reviewed script diff consists only of accepting twelve workers in CLI and
+runtime admission. Published script/checksum as two S3 temporary objects / 112,053
+bytes; all readback bytes match. Invoke the new script beside the existing v2
+credential-free AWS config, using the unchanged v2 config and work directory.
+
+Parent retrieved the final v2 eight-worker status and completion marker: 8/8 hours,
+no failures, 140.29 seconds. Input 29,869 files / 1,963,239,366 bytes / 70,513,029 rows;
+output 115 shards / 685,401,831 bytes / matching metadata row count. Rate 212.911
+files/s and 13.994 MB/s inventoried input, versus four-worker 116.303 files/s and
+6.869 MB/s: 1.83x file-normalized / 2.04x byte-normalized throughput on disjoint
+cohorts. Mean host CPU 6.2%, peak observed compactor RSS 3,403,972,608 bytes,
+minimum available memory 60,778,029,056 bytes. SDK operations 575; DuckDB HTTP
+unmeasured. Select eight workers on the existing host; no resizing justified.
+
+Frozen v2 catch-up scope is 246 pending eligible hours / 465,508 files /
+19,387,350,567 bytes, excluding 19 successful hours (three original plus sixteen
+optimized tuning hours) and four original partial-output hours. Measured eight-worker
+rates imply 36.4 minutes file-normalized or 23.1 minutes byte-normalized; planning
+estimate roughly 30–45 minutes with family/hour-size/dispatch uncertainty. These
+estimates do not include partial-hour repair or input after the frozen cutoff.
+
+### Optimized four-worker result — completed
+
+Parent retrieved the v2 final status and tuning completion marker: all eight hours
+completed, no failures or remaining cohort tasks, 267.57 seconds (4m28s). Input:
+31,119 objects / 1,837,999,863 bytes / 66,503,970 rows. Output: 109 shards /
+622,465,339 bytes / matching metadata row count. Throughput: 116.303 files/s;
+545 reported SDK calls, zero SDK footer bytes; DuckDB HTTP calls unmeasured.
+Mean host CPU 3.1%; peak observed compactor RSS 2,126,991,360 bytes; minimum available
+memory 62,097,727,488 bytes. Sample mean host receive rate 8.24 MB/s, p95 31.17 MB/s.
+This successful reduced-validation run adds eight canonical hour receipts to the
+three old-version successes. Four old incomplete hours remain separate. Similar
+first-wave hours finished around 125–131 seconds versus roughly 1,537 seconds in the
+old run, approximately 12x faster on different inputs; no matched speedup claim.
+Host resizing is not supported by this utilization. Next is the existing v2 attempt's
+disjoint eight-worker cohort; no new inventory or v3 migration is needed.
+
+The human reports the first real four-worker stage ended with exit 2 after
+2,699.76 seconds: seven hours dispatched, three completed with receipts, four
+deadline failures and one selected hour never dispatched. Completed hours are
+December 3 UTC hours 00, 01 and 04; incomplete dispatched hours are December 2
+hour 06, December 3 hours 18/21 and December 4 hour 21. December 5 hour 05 was
+not dispatched. Preserve all raw data, successful receipts and partial output;
+incomplete output must not be treated as a completed hour or overwritten.
+
+- Completed work: 10,999 input files / 835,465,277 bytes / 28,447,003 rows;
+  47 output shards / 307,678,873 bytes / matching reported row count.
+- Completed-family SDK accounting: 33,326 operations and 33,217,311 footer bytes;
+  DuckDB HTTP requests remain unmeasured. These exclude work in failed hours.
+- Host mean CPU busy 0.9%; maximum observed compactor RSS 2,651,742,208 bytes;
+  minimum available memory 61,920,579,584 bytes. Whole-stage completed-work rate
+  is 4.074 files/s and includes time spent on incomplete hours.
+- Parent inspected an earlier uploaded snapshot: serial metadata requests and
+  per-file queries dominate the likely critical path; approximately file-count-
+  matched WMI and registry families took 108/118 seconds despite 2.8/167.7 MB input.
+  This is diagnostic correlation, not phase-attributed profiling.
+
+Human authorized immediate throughput implementation and lighter production
+validation on stable retained sources. Luna owns the PyUtil revision; parent owns
+the temporary v2 launcher. Launcher changes in preparation increase per-hour/stage
+bounds to 60/90 minutes, record implementation commit in receipts, and support a
+local drain marker to finish active hours without dispatching new ones. No revised
+remote performance result is available yet. The first local launcher run had
+49 passing tests and two inventory-test errors because the concurrently edited
+PyUtil checkout failed the old clean-tree fixture assumption; isolated catalog
+fixtures replace that dependency. Rerunning the temporary bundle's
+`python -m unittest -q test_catchup.py` passed all 51 tests, including active-hour
+drain behavior. This verifies the launcher changes locally, not the in-progress
+PyUtil revision or remote throughput.
+
+First Luna return reports 68 passing compactor tests and Ruff/diff checks; broader
+repository collection was blocked by missing pandas in the selected environment.
+Parent did not accept that intermediate revision: requested correction of mixed-schema
+partition-check UNION arity, exact metadata file identity matching, missing-output
+metadata handling and demonstrated bounded metadata concurrency. The first return
+set async threads equal to CPU threads and read-ahead depth two; parent requested
+a less restrictive bounded I/O configuration aligned with the throughput objective.
+Implementation repairs followed; no optimized live S3 result is claimed.
+
+Parent also retrieved final old-version family reports: each of the four timed-out
+hours contains ten completed-family records through `raw_process`, with no completed
+network-family record. These family records are useful inspection evidence but do
+not certify the entire hour or establish whether an interrupted family wrote shards.
+
+Additional throughput-revision review: the second return passes 76 compactor tests
+and implements bounded independent-cursor metadata lanes (default eight), separate
+bounded async I/O and memory-aware read-ahead. Parent's read-only S3 footer probe
+over 17 files, one per observed family, completed in 1.549 seconds with exact returned
+URI identities. It confirmed producer root names differ and real unsigned columns
+use `UINT_32`; parent requested removal of DuckDB-only root-name/annotation assumptions.
+This is small metadata compatibility evidence, not full-hour throughput. Operational
+probe stays outside Git. Updated launcher integration passes 51 tests again.
+Parent ran `.venv/bin/python -m pytest tests -q` from PyUtil using the main
+environment (pandas available): **283 passed in 49.09 seconds**. The earlier missing-
+pandas collection error was specific to the standalone environment, not a repository
+regression. Final producer-footer compatibility repairs were then completed.
+
+Throughput revision accepted after producer-footer repairs: PyUtil
+`f82b8ce7871e0affc9803574d80f850dae157466` committed and pushed on the existing
+feature branch. Worker reports 78 compactor tests, 283 repository tests, Ruff and
+diff checks passed. Parent verified all 17 sampled live source schemas and generated
+projections with the repaired code; the metadata probe took 1.517 seconds before
+validation. This does not establish remote full-hour speedup. Parent main-suite run
+also passed 283 tests. The v2 launcher passes 51 tests; it pins this commit, eight
+metadata lanes and 16 async threads per four-CPU-thread worker, retains the original
+cutoff, extends hour/stage bounds to 60/90 minutes and preserves shared old receipts.
+Published v2 operational bundle in the isolated S3 temporary area: five objects,
+122,151 bytes, all readback bytes matched. Harness/config/results remain outside Git.
+
+Human subsequently states historical hours are immutable and requests reuse of the
+saved source inventory rather than another full raw listing. Temporary v3 adds
+`inventory --reuse-from`: verifies the saved manifest and root/cutoff/schema identity,
+retains source objects/digests, refreshes only destination/receipt state, and selects
+fresh pending cohorts. Execution-time per-hour source checks remain. A separate
+attempt avoids changing any existing v2 inventory/run state.
+All 52 temporary-launcher tests pass, including a test that fails on any raw-source
+LIST during reuse. Parent imported the actual saved manifest locally: 269 tasks,
+unchanged source inventory digest and exclusive cutoff, zero raw listings.
+Published five v3 bundle objects / 124,322 bytes; all S3 readback bytes matched.
+
 ## MILESTONE 4 closeout — 2026-12-06
 
-Parent final review accepts the local RC-05 timings as neutral, scoped evidence
+### Subsequent human-operated EC2 qualification — accepted bounded RC-05 scope
+
+The user subsequently authorized EC2 testing and ran the S3-hosted harness against
+PyUtil commit `41afb9c2ebd051452ec90789b5b08cf824884e04`. Parent retrieved and
+reviewed the completed `ec2-qual-20261206-a3` reports on 2026-12-06. Evidence is
+retained under `<test-root>/results/ec2-qual-20261206-a3/benchmark/`; the harness
+and credential-free configuration remain outside Git in `<test-root>/bundle-profile-v3/`.
+This supersedes the earlier incomplete remote-scaling status below.
+
+- Linux ARM64 EC2, 32 CPUs, approximately 62 GiB reported RAM, DuckDB 2.0.0;
+  four threads, 8 GB DuckDB memory and 8 GB spill per worker. Default shared
+  credentials profile used explicitly; this does not qualify instance-role writes.
+- Same four closed hours, process/network/process-file/pidstat: 16 family/hour
+  tasks, 629 input objects, 22,512,853 source bytes, 1,074,201 rows per experiment.
+  One repetition per worker count, sequential order 1/2/4; no cache randomization,
+  repeated-trial confidence interval, or representative large-volume claim.
+
+| Processes | Validated writer wall seconds | Speedup vs serial | Output files | Output bytes |
+|---|---:|---:|---:|---:|
+| 1 | 298.583 | 1.00x | 16 | 10,901,567 |
+| 2 | 161.804 | 1.85x | 16 | 10,864,562 |
+| 4 | 80.291 | 3.72x | 16 | 10,952,241 |
+
+All source inventories remained identical after each experiment. Separate exact
+comparisons passed for all 16 tasks in both parallel modes: ordered logical types,
+per-file physical schema/nullability and contract metadata, and bidirectional
+`EXCEPT ALL` with no name union. Both comparisons returned zero differences;
+they took 19.516 and 18.515 seconds, outside writer timings. Serial/parallel
+equivalence supplements the earlier independent source-to-contract qualification.
+Supervisor return code was 0. Retrieved benchmark-prefix inventory contained
+21 report/manifest objects totaling 339,059 bytes. Worker reports account for
+48 retained output shards totaling 32,718,370 bytes across the three modes;
+this is not an all-session artifact census. Raw sources remain retained.
+
+Preflight history: a1 resolved the instance role and read raw input, but the bucket
+policy explicitly denied temporary-prefix writes; a2 used the default profile and
+passed SDK/S3 access, but the harness incorrectly pointed the explicit DuckDB
+profile at an empty config file. A3 supplied a credential-free default-profile
+config and passed native DuckDB authentication, source reads and synthetic S3
+COPY/exact readback. Disk expansion provided approximately 106 GiB free. No STS
+identity check was required. Earlier timeout concerns are not reproduced here,
+but these bounded runs do not certify all timeout/failure paths. The completed
+report records a supervisor timeout of 54,000 seconds (15 hours), not the
+45-minute limit previously described to the operator; elapsed completion is valid,
+but that advertised timeout bound was not enforced by this harness version.
+
+Historical closeout: parent final review accepted the local RC-05 timings as neutral, scoped evidence
 only: one approximately 96 MiB source file, not a many-small-file workload and not a
 claim about that principal compaction benefit. S3 1/2/4 scaling is genuinely
-incomplete; do not retry remote runs or expand benchmarks. The narrow RC-07 corrections
+incomplete at that checkpoint; subsequent EC2 authorization and results are above. The narrow RC-07 corrections
 and checks below are complete; this record is ready for parent final acceptance.
 
 ### RC-05 local synthetic size and reader measurements

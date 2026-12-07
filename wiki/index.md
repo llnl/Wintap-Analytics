@@ -2,13 +2,22 @@
 
 Raw sensor compaction: [[wiki/tool/raw-sensor-compaction]] documents the fixed-hour
 DuckDB 2.0.0 PyUtil writer/DBT reader, parent-accepted RC-03 tested scope, operational
-limits, and neutral local/incomplete S3 RC-05 evidence.
+limits, neutral local RC-05 evidence, and successful bounded EC2 1/2/4-worker scaling.
 [[wiki/work/raw-sensor-compaction-revisited/family-catalog-v1]] records the 26
 producer-defined v1 routes and type/order rules;
 [[wiki/work/raw-sensor-compaction-revisited/implementation_plan]] and
 [[wiki/work/raw-sensor-compaction-revisited/verification]] track acceptance and
 closeout evidence. Analytics applications' DuckDB 2.x migration remains a separately
 inventoried follow-up.
+
+S3 throughput revision: bounded parallel metadata lanes and reduced production
+validation are implemented/pushed; 78 compactor and 283 repository tests pass,
+with 17-family live footer/projection compatibility. Four/eight-worker tuning passed;
+twelve-worker continuation completed all 112 untouched hours in 19m12s.
+All 269 frozen hours are verified complete through December 7 00 UTC exclusive:
+555,221 source files became 3,195 compacted files; temporary recovery archive deleted.
+Compacted-only DBT passes local full-build tests and a receipt-verified live hour:
+54 models, 97 tests and two hooks succeeded. See feature verification and plan.
 
 **Alpha frozen for release, 2026-11-30:** [[wiki/ALPHA_KNOWN_ISSUES]] — concise
 release limitations and evidence links.

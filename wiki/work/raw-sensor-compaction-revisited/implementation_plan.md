@@ -20,18 +20,67 @@ tags: [feature-work, implementation-plan, raw_sensor, parquet, compaction]
 
 # Implementation Plan — Round 1
 
-**Current phase:** MILESTONE 4 / bounded RC-05 performance qualification and RC-07
-closeout accepted by parent review on 2026-12-06, with remote RC-05 scaling explicitly
-incomplete. Parent accepted RC-03 for its tested
+**Current phase:** frozen catch-up complete (269/269 hours), raw retained; partial
+recovery complete, compacted-only DBT real-hour qualification passed. Reviewed
+COPY diagnostics and DBT entry points are committed in PyUtil `22631c5`. Later
+hours remain a separate follow-up. The milestone narrative below is historical.
+
+MILESTONE 4 / bounded RC-05 performance qualification and RC-07
+closeout accepted by parent review on 2026-12-06. Subsequent human-operated EC2
+testing completed bounded remote RC-05 scaling; see verification for single-trial
+results and limits. Parent accepted RC-03 for its tested
 scope: direct fixed-hour S3 writer,
 bounded representative process/network/file/pidstat fidelity, and earlier two-hour
 pidstat independent-worker evidence. This is not universal family/history certification
-or a hard network deadline. Existing isolated-prefix S3 artifacts are preserved and
-have not been cleaned up. The active runtime
+or a hard network deadline. Subsequent human authorization permits removal of
+temporary qualification artifacts; see the final cleanup verification. The active runtime
 baseline is DuckDB 2.0.0 for compactor and downstream Python/DBT use; .NET sensor
 DuckDB remains unchanged. Analytics applications are read-only inventories here.
 
-## Completed design work
+## Active throughput follow-up
+
+### Parallel compacted-only DBT follow-up
+
+- [x] Human authorizes a second Luna worker for compacted-only target implementation
+  and functional testing alongside ongoing compaction work.
+- [x] Inspect existing input-mode/profile/runner path and establish usable DBT target.
+- [x] Implement compacted-only invocation; no downstream model changes needed for tested fixtures.
+- [x] Execute meaningful DBT integration coverage over complete compacted fixtures,
+  including sparse families, process lifecycle, network protocol, file and pidstat data.
+- [x] Parent review, documented invocation, verification and durable wiki promotion
+  for local synthetic scope, followed by the bounded real-hour qualification below.
+- [x] Human authorizes bounded qualification using already completed compacted data.
+- [x] Verify one real hour's receipt/inventory and run full compacted-only DBT build
+  into isolated local output; inspect model/test outcomes and aggregate results.
+  December 4, 05 UTC: 54 models, 97 tests and two hooks succeeded; parent verified
+  run-results statuses. No canonical S3 writes or further code changes required.
+
+- [x] Human authorizes stable-source throughput tradeoffs: remove redundant
+  production preflight/validation work, accepting runtime/partial failure.
+- [x] Dispatch Luna to revise the PyUtil S3 path with parent milestone review.
+- [x] Implement bounded metadata parallelism, reduce redundant requests/scans,
+  and report phase timings and the actual validation policy.
+- [x] Verify fixed contracts, value/NULL/duplicate preservation, and failure/no-overwrite
+  behavior using focused regressions; review changed operational report semantics.
+- [x] Prepare updated human-operated harness and time bounds, inspect previous
+  attempt reports, and measure four/eight-worker throughput on the existing host.
+- [x] Finish untouched twelve-worker catch-up: 133 initial successes plus all 112
+  continuation hours complete; 264 of 269 frozen hours now have completion receipts.
+- [x] Rebuild five partial hours; verify all 269 frozen hours and delete the temporary
+  partial-output archive under explicit human authorization. Raw sources retained.
+- [ ] Inventory and process later-cutoff arrivals as a separate follow-up.
+
+Parent accepts revision `f82b8ce7871e0affc9803574d80f850dae157466` for its
+78-test compactor / 283-test repository scope plus 17-family live source schema/
+projection compatibility. Eight metadata lanes, separate bounded async I/O,
+removed SDK per-file footer/HEAD/auth probes and production payload/variant scans.
+Remote full-hour performance and frozen catch-up are now complete. See verification for repairs
+and explicit reduced assurance; old local-writer checks remain stronger.
+
+The completed baseline below is historical qualification, not performance acceptance
+of this revision. Source retention and canonical hourly destinations remain approved.
+
+## Completed baseline design work
 
 - [x] Branch and confirmed initial interview scope (planning checkpoint; subsequent
   implementation authorization and milestone acceptance are recorded below).
@@ -180,8 +229,10 @@ repaired by schema alignment.
   defaults recorded. Retain 128 MiB operational target and DuckDB row-group default;
   neutral scoped evidence only; one ~96 MiB source file, no many-small-file benefit
   claim. Parent accepted these local measurements as neutral evidence.
-- [ ] RC-05 remote 1/2/4-worker scaling remains incomplete/inconclusive; no retry,
-  4-worker run, or expanded benchmark is authorized or required for this closeout.
+- [x] RC-05 remote bounded 1/2/4-worker qualification completed in subsequent
+  human-operated EC2 run a3: 298.583/161.804/80.291 seconds, identical source
+  inventory and exact output multisets. Accepted for this one-trial four-hour scope;
+  default-profile credentials, not instance-role write qualification. See verification.
 - [x] RC-06 explicitly deferred by human decision; not implemented.
 - [x] RC-07 implementation, targeted regression, evidence and canonical documentation
   closeout complete and accepted by parent review on 2026-12-06. No further work is planned

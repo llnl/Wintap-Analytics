@@ -19,6 +19,60 @@ tags: [feature-work, handoff, raw_sensor, parquet, compaction]
 
 # Dev Handoff: Raw Sensor Compaction Re-visited
 
+## Closeout
+
+Frozen catch-up and five-hour recovery are complete, with 269 verified hour receipts;
+raw data is explicitly retained. Compacted-only DBT passed full local tests and a
+bounded real-hour build. Human authorizes cleanup of temporary qualification data and
+committing reviewed compactor/consumer changes plus documentation. Operational evidence
+and receipt state stay in S3. Later-cutoff compaction is a follow-up, not covered by
+the frozen completion claim. Authorization history below documents the completed work.
+
+## Active throughput revision — 2026-12-06
+
+### Parallel DBT implementation authorization
+
+The human requests a second Luna worker to implement and test a DBT target for
+processing compacted data, prioritizing compacted-only support. Build on the existing
+reader implementation and qualify usable target/configuration plus actual DBT model
+execution, not just parsing. No mixed raw/compacted scan or silent raw fallback.
+Functional bronze/silver/gold qualification is in scope; downstream-query performance
+benchmarking remains outside this slice. DuckDB remains pinned to 2.0.0.
+
+The DBT worker owns DBT project, relevant Python runner/config, reusable tests and
+main package documentation. The diagnostic worker retains compactor source/test/docs
+ownership; parent owns shared wiki and operational integration. Report milestones and
+exact commands/results for parent review before commit. Controlled complete local
+fixtures first; partial canonical hours must not be presumed complete. Live checks,
+if needed, use bounded completed input windows and isolated local derived output.
+<!-- HUMAN-REQUESTED: current conversation, second Luna worker; compacted-only first. -->
+
+The human subsequently authorizes using already completed compacted data for live
+DBT qualification. Start with one completed canonical hour after checking its success
+receipt and destination inventory against the frozen source/contract. Read only the
+selected S3 inputs; build full DBT output into isolated local DuckDB storage, keeping
+operational configuration/logs outside Git. Report aggregate results without dataset
+identifiers. Repair concrete DBT incompatibilities with focused regressions and parent
+review before expanding the window. No canonical input/output mutation is required.
+
+The human authorizes immediate PyUtil S3 parallelism improvements and removal of
+expensive, redundant Python pre-work and production validation. The retained raw
+dataset is considered stable; runtime failure and inspectable partial output are
+acceptable tradeoffs for throughput. This supersedes the earlier requirement to
+repeat every source/payload check during each production merge, but does not change
+the fixed-schema, value/NULL/multiplicity, hourly-boundary or raw-retention contract.
+
+Luna owns PyUtil implementation, meaningful regression tests and package docs;
+the parent reviews milestones and owns operational harness integration and shared
+wiki evidence. Priorities are bounded parallel metadata work, eliminating redundant
+SDK footer/HEAD/auth probes, reducing repeated payload scans, and using DuckDB 2.0
+asynchronous I/O effectively. Record actual phase timings and reduced validation
+assurance explicitly. Exact multiset comparisons remain bounded qualification tools.
+Operation-specific scripts/configs/results stay outside Git and are published in S3.
+The running old-version catch-up is separate from the implementation work; inspect
+its completion receipts and partial output before resuming affected hours.
+<!-- HUMAN-REQUESTED: current conversation, immediate S3 parallelism and validation-cost reduction. -->
+
 ## Active worker authorization — 2026-12-05
 
 The human authorized the Luna worker to start implementation and report milestones

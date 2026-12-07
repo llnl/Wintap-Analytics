@@ -73,11 +73,39 @@ does not cause fallback.
 
 ## Fixed-contract validation and resource semantics
 
+### Compacted-only DBT build
+
+From the PyUtil root, `make dbt-build-compacted` runs the full DBT build with
+compacted-only input. `make dbt-test-compacted` runs its tests. These Make targets
+force `WINTAP_DBT_INPUT_MODE=compacted`, including over conflicting environment or
+Make command-line values; the DBT profile target remains `dev`. Configure the dataset,
+DuckDB output and selected day/hour window as described in the PyUtil DBT README.
+Set `WINTAP_DBT_COMPACTED_WINDOW_VALIDATED=true` only for an independently validated
+complete window. Existing compacted directories and valid footers alone do not prove
+completion; partial catch-up hours must not be included as complete inputs.
+
+The default full build passes controlled local synthetic integration tests with
+process/network/file/host/pidstat data and sparse families, including a raw-only
+sentinel that must not appear in compacted results. A bounded live build over one
+receipt-verified hour also passed: 54 models, 97 tests and two hooks, reading 15
+compacted objects into isolated local DuckDB output. Full-history qualification is
+not implied. The dedicated Make entry points and COPY diagnostics are accepted
+for the documented tested scope.
+<!-- GROUND_TRUTH: ../Wintap-PyUtil/Makefile; ../Wintap-PyUtil/wintap_dbt/README.md; ../Wintap-PyUtil/tests/test_compacted_inputs.py -->
+
+### Writer validation
+
 The v1 catalog defines 26 fixed ordered family schemas. Missing nullable source
 fields become typed NULLs; unknown fields, incompatible types, invalid nesting and
 partition/protocol conflicts fail. Day/hour and network protocol partition values
-are physical VARCHAR output columns. Source/output validation checks schema, row and
-payload aggregates, variants, metadata/footer identity and object inventories.
+are physical VARCHAR output columns. The revised S3 path checks all input schemas,
+physical annotations, partition/protocol values, metadata row counts, output schema/
+footer contract identity and inventories. It omits per-file SDK footer GETs/HEADs,
+auth probes and repeated full-payload/hash/non-NULL/variant scans. Reports explicitly
+mark payload and variant checks `not_performed`; same-row-count value corruption
+is not ruled out by production verification. The local writer retains its payload
+aggregate/variant checks. Sources are re-listed before COPY; the operational launcher
+also checks frozen source identity before writing a success receipt.
 Independent bounded `EXCEPT ALL` comparisons are test/evidence oracles, not an
 unbounded production sort.
 
@@ -85,8 +113,9 @@ Resource/report fields have limited scopes:
 
 - `boto_s3_operations` counts boto3 SDK operations only. It excludes DuckDB
   `httpfs` HEAD/GET/PUT/multipart traffic and retries.
-- `boto_footer_bytes` is bytes returned by boto3 ranged footer GETs, not all bytes
-  transferred. `source_object_bytes` is an inventory-size sum, not transfer volume.
+- `boto_footer_bytes` is zero in the revised S3 path (no SDK footer reads), not a
+  measurement of DuckDB metadata traffic. `--max-footer-bytes` is a deprecated,
+  unenforced compatibility argument. `source_object_bytes` is an inventory-size sum.
 - Input object/byte limits are checked before COPY. Output object/file/stored-byte
   limits are checked after COPY; they are acceptance checks, not hard write caps.
 - DuckDB interrupts and HTTP timeout/retry settings do not guarantee termination of
@@ -94,6 +123,13 @@ Resource/report fields have limited scopes:
   spill limits bound engine settings, not all process resources.
 - Reports include per-task identity, stage, elapsed time and sanitized outcome. Keep
   reports and spills outside source/destination trees and follow local privacy policy.
+- COPY failures retain the engine exception class and a bounded redacted reason
+  in JSONL. This aids future diagnosis; it cannot reconstruct an earlier discarded
+  exception or establish whether a partial object was written.
+- `--metadata-concurrency` defaults to eight independent-cursor lanes, capped at 32,
+  sharing a DuckDB instance/memory budget. Async I/O uses `min(max(16, threads*4),32)`
+  threads and the automatic HTTP pool; read-ahead retains DuckDB's memory-aware
+  default. Reports include phase timings and the reduced validation assurance.
 
 `httpfs` is loaded first; installation is attempted only if loading fails. Review
 the package README for the current complete explanation.
@@ -112,7 +148,7 @@ verification record.
 
 RC-05 local shard-size and reader comparisons use correctness gates and include all
 writer validation. The local component is complete with neutral, scoped evidence;
-the separate real-input 1/2/4-worker S3 scaling component is incomplete. No speedup is
+the subsequent bounded EC2 1/2/4-worker S3 trial passed exact output comparisons. No speedup is
 promised and no repeated runs are required until a favorable result. Measurements
 are recorded in the feature verification. The 1.2-million-row synthetic local run
 was neutral/inconclusive: median validated writer times were 1.263/1.241/1.236 s at
@@ -122,11 +158,34 @@ override was added. Retain the 128 MiB target as an operational default, not a
 performance claim. The benchmark used one approximately 96 MiB raw file; it does not
 test many-small-file overhead or demonstrate the principal expected compaction
 benefit. Treat that as an unmeasured follow-up, not a reason to repeat this bounded
-benchmark. The real-input S3 1/2/4 worker comparison is incomplete: 1- and
-2-process attempts had credential/timeout failures, and no 4-worker run was made.
-No scaling conclusion is supported; all written isolated outputs remain retained.
+benchmark. Earlier local-host S3 attempts had credential/timeout failures. The
+subsequent human-operated EC2 trial completed the same 629-object, four-hour workload
+in 298.583/161.804/80.291 seconds with 1/2/4 processes (3.72x serial speedup at four).
+All three produced 16 shards and 1,074,201 rows; exact serial/parallel comparisons
+passed. This is one bounded trial using the default shared credentials profile,
+not a large-scale throughput, downstream reader-speed, or instance-role write
+qualification. Temporary qualification data is subject to the subsequent authorized
+cleanup recorded in verification. See verification for measured
+resource settings, authentication repairs, and the harness timeout discrepancy.
 
 <!-- GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/README.md; ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/cli.py; wiki/work/raw-sensor-compaction-revisited/verification.md -->
+
+### Completed frozen catch-up and retention
+
+The optimized canonical catch-up completed all 269 inventoried hours through
+December 7 00 UTC exclusive. Final verification matched frozen source identities,
+complete family receipts, live destination identities and reported row counts:
+555,221 source files / 25.295 GB became 3,195 files / 8.184 GB, with matching
+1,130,246,376 reported rows. This is reduced production assurance, not exact payload
+comparison. Five partial hours were archived, cleared and successfully rebuilt;
+their archive was deleted only after final verification. Raw data remains retained.
+
+Four/eight-worker disjoint tuning measured 116/213 files/s. A twelve-worker
+continuation processed 373,356 files in 19m12s at 324 files/s, with 8.8% mean CPU
+and 4.34 GB peak observed compactor RSS on a 32-vCPU host. These different workloads
+are operational evidence rather than matched concurrency benchmarks. Future runs
+should preserve memory headroom when changing instance size or worker count.
+<!-- GROUND_TRUTH: wiki/work/raw-sensor-compaction-revisited/verification.md §Final untouched-hour continuation; §Optimized eight-worker result -->
 
 ## DBT reader and runtime removals
 

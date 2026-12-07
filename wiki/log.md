@@ -11277,3 +11277,174 @@ prefix, outside Git. PyUtil implementation committed as
 matched 1/2/4-worker tests; no EC2 execution or performance result is claimed.
 No STS identity check or static keys are needed by the planned harness. Repositories
 will be transferred by Git bundles so remote testing does not require a push.
+
+## [2026-12-06] verification | EC2 bounded compaction scaling passed
+
+Retrieved human-operated run a3 reports from the isolated S3 results area. All
+1/2/4-process experiments completed: 298.583/161.804/80.291 seconds on identical
+629-object input, 1,074,201 rows and 16 output shards per experiment. Both parallel
+outputs passed exact serial comparisons across 16 tasks. Updated verification,
+implementation plan, canonical tool page and index; bounded remote RC-05 accepted.
+Recorded single-trial limits, default-profile rather than instance-role credentials,
+preflight permission/configuration repairs, retained artifact counts and the actual
+15-hour supervisor setting versus the advertised 45-minute bound. No raw deletion.
+
+## [2026-12-06] authorization | Canonical backlog catch-up preparation
+
+Human authorized real backlog compaction to the sibling `compacted/` root,
+retaining raw sources; downstream query benchmarking is out of current scope.
+Live bounded S3 delimiter listings establish that the outer `20261125` directory
+is the dataset start date, with actual event day partitions through December 6
+inside its raw root. Other observed outer date directories contain previous test
+runs and are excluded. Target is the same dataset's sibling compacted root, with
+actual `dayPK`/`hourPK` preserved. Preparing a human-operated single-host launcher
+for inventory, balanced recent-hour four/eight-worker useful-work tuning, durable
+completion evidence and remaining backlog. User reports early collection was much
+lighter: a bounded 20 UTC core-family sample confirms 175 objects / 2,118,412 bytes
+on November 25 versus 2,337 objects / 38,965,994 bytes on December 5. These samples
+are sizing evidence, not whole-backlog totals. Test/operation harness and reports
+remain S3-only; no canonical compaction has been launched by the parent agent.
+
+## [2026-12-06] implementation direction | S3 throughput and validation cost
+
+Human authorizes immediate PyUtil parallelism improvements and removal of redundant
+production pre-work/validation, accepting runtime/partial failure on stable retained
+raw input. Dispatched Luna with parent review; updated feature handoff and plan.
+In-progress old-version tuning evidence shows about 0.6% median host CPU and roughly
+26-minute completed hours. Source review identifies serial per-file SDK footer/HEAD
+and DuckDB probe/schema work; file-count-matched families with very different byte
+sizes have similar runtimes. These are bottleneck evidence, not optimized results.
+Operational scripts/results remain outside Git; original raw/output artifacts retained.
+
+## [2026-12-06] implementation | Parallel S3 metadata and lighter validation
+
+Accepted Luna revision after parent-requested partition-query, concurrency, exact
+file identity and producer-footer compatibility repairs. PyUtil `f82b8ce` committed
+and pushed: eight metadata lanes by default, separately bounded async I/O, no
+redundant SDK per-file footer/HEAD/probe work or production payload/variant scans.
+78 compactor and 283 repository tests pass; parent live 17-family footer/projection
+check passes. Updated canonical semantics, feature plan/verification and index.
+Temporary v2 launcher passes 51 tests and preserves old receipts/partial output.
+No optimized canonical run or full-hour speedup claimed; raw retention continues.
+
+## [2026-12-06] operational direction | Reuse immutable historical inventory
+
+Human confirms historical source hours are not modified, added to or deleted and
+requests saved inventory reuse. Preparing S3-only v3 launcher with explicit
+`--reuse-from`, saved manifest/root/cutoff/schema checks and destination-only state
+refresh. Source inventory and cutoff retained; successful receipts reused, partial
+output remains blocked. No source mutation or cleanup authorized or performed.
+
+## [2026-12-06] verification | Optimized four-worker canonical tuning passed
+
+Retrieved v2 final status/completion marker: 8/8 hours, no failures, 267.57 seconds;
+31,119 source files / 1.838 GB / 66,503,970 rows into 109 shards / 622.5 MB.
+Mean CPU 3.1%, peak observed compactor RSS 2.13 GB; 545 SDK operations, DuckDB HTTP
+unmeasured. Recorded reduced-validation result in feature verification. Continue
+the same v2 inventory/attempt with disjoint eight-worker tuning; v3 inventory reuse
+is available for later attempts. Four old incomplete hours remain blocked; raw retained.
+
+## [2026-12-06] verification | Eight-worker tuning passed; backlog ready
+
+Retrieved v2 eight-worker completion: 8/8 hours, no failures, 140.29 seconds,
+29,869 files / 1.963 GB / 70,513,029 rows, 115 output shards. Throughput 212.911
+files/s, 1.83x four-worker file-normalized rate; mean CPU 6.2%, peak RSS 3.40 GB.
+Select eight workers on current host. Remaining eligible frozen backlog: 246 hours,
+465,508 files / 19.387 GB; estimates 23–36 minutes normalized, planning 30–45 minutes
+with uncertainty. Four original partial hours and post-cutoff arrivals remain separate.
+Updated feature verification and plan; no raw deletion or extra inventory required.
+
+## [2026-12-06] operational direction | Twelve-worker catch-up
+
+Human confirms catch-up has not started and selects twelve workers. Preparing
+launcher-only concurrency extension against the existing v2 config/inventory and
+successful four/eight-worker markers. Per-worker limits remain unchanged; aggregate
+engine memory/spill ceilings become 48 GB each. No new source inventory or source
+code changes required. Twelve-worker throughput remains to be measured.
+
+## [2026-12-06] verification | Twelve-worker run stopped after COPY failure
+
+Retrieved failed final status: 133 hours completed in 475.95 seconds, 91,043 files,
+219,049,549 rows, 1,366 shards. One hour failed in event-log COPY after three family
+successes; no failed-family output found. All 31 source files copied through the
+same projection into temporary local Parquet, 1,587 rows; zero S3 writes. Original
+engine cause was hidden; diagnostic repair delegated. Totals: 152 complete, 112
+untouched, five partial of 269 frozen hours. Preparing saved-inventory continuation;
+raw and partial output preserved. Updated index and verification.
+
+## [2026-12-06] implementation | Parallel compacted-only DBT worker
+
+Human requests another Luna worker to implement/test a DBT target, compacted-only
+first. Dispatched separate worker for DBT project/runner/config/tests and main docs,
+with actual model execution coverage on controlled complete fixtures. Compactor
+diagnostic changes remain with the existing worker; parent owns wiki and reviews
+milestones. Recorded authorization and checklist in feature handoff/plan. No mixed
+source fallback or downstream-query performance benchmark added to scope.
+
+## [2026-12-06] verification | Compacted-only DBT local build accepted
+
+Second Luna worker completed full default compacted-only Make build qualification
+on controlled synthetic fixtures. Parent-requested fixes force compacted mode over
+Make/environment precedence and exercise the full build. Focused suite 31 passed;
+full repository suite 287 passed in 48.10 seconds. Parent reviewed diff and accepts
+local scope; documented targets and results in canonical tool page and feature plan/
+verification. Changes remain uncommitted; live S3 processing not yet qualified.
+
+## [2026-12-06] qualification | Live completed-hour DBT build authorized
+
+Human requests using already completed compacted data. Continued Luna DBT worker
+with one-hour live qualification: verify success receipt/destination inventory,
+execute full compacted-only build into isolated local DuckDB output, inspect model/
+test results and aggregate counts. Read-only S3 input; operational artifacts outside
+Git. Record actual outcomes before claiming live acceptance.
+
+## [2026-12-06] verification | Untouched-hour catch-up complete
+
+Verified v4 status/completion marker: 112/112 hours, zero failures, twelve workers,
+19m12s; 373,356 source files / 701,245,514 rows into 1,483 shards / 5.136 GB.
+Mean/peak CPU 8.8/17.8%, peak observed compactor RSS 4.34 GB; mean/peak host receive
+17.48/54.73 MB/s. All untouched eligible work through the frozen cutoff is complete:
+264/269 hours receipted, five partial hours retained for recovery. Updated index,
+plan and verification; raw sources retained. Live DBT qualification continues.
+
+## [2026-12-06] recovery | Five partial hours archived and cleared
+
+Human authorized archive/removal. Verified SHA-256 copies of all 44 partial shards
+(55,806,731 bytes) in isolated S3 recovery storage, rechecked no success receipts and
+unchanged destination inventory, conditionally removed exact originals and confirmed
+five destination hours empty. Raw and 264 successful hours retained. Published
+readback-verified recovery wrapper with exact five-hour selection using frozen v2
+inventory and unchanged deployed compactor. Human-operated EC2 rebuild is next.
+
+## [2026-12-06] verification | Live compacted-only DBT hour passed
+
+Luna verified a completed hour's receipt/catalog/source identity and 15 live output
+objects, then ran full compacted-only DBT into isolated local DuckDB. Parent checked
+run_results: 54 models, 97 tests and two hooks succeeded. Recorded aggregate layer
+counts, sparse-family behavior and selected-hour compacted scan evidence. No live
+S3 mutations or new code changes. Updated canonical tool page, index, plan and
+verification; implementation still uncommitted and wider history remains unqualified.
+
+## [2026-12-06] completion | Frozen catch-up verified and recovery archive deleted
+
+Five recovery hours passed in 203.42 seconds. Parent then verified all 269 frozen
+hours against source identity, per-family receipts, current output inventory and
+reported row counts: 555,221 files / 25.295 GB into 3,195 files / 8.184 GB;
+1,130,246,376 source/output rows. Under explicit human authorization, deleted 44
+archived partial shards plus two archive records and confirmed the prefix empty.
+Final verification/deletion evidence retained in operational state. Raw retained;
+scope ends December 7 00 UTC exclusive. Updated index, plan and verification.
+
+## [2026-12-06] closeout | Compactor cleanup, retention and commits
+
+Human confirms raw retention and authorizes temporary test/archive cleanup plus
+documentation updates and commits. Deleted 81 additional qualification objects /
+32,813,898 bytes (synthetic fixtures, qualification shards and preflight objects),
+with exact-object conditions and absence verification. Canonical data, receipt state,
+reports and launchers retained. Updated canonical compactor docs and feature closeout
+with final 269-hour verification, reduced assurance, recovery and bounded DBT results.
+PyUtil `22631c5` commits reviewed COPY diagnostics, compacted-only Make targets,
+regressions and docs. Verification: 79 compactor / 287 repository tests passed,
+live DBT 54 models / 97 tests / two hooks passed; diff checks passed. No remote
+implementation update is implied. Wiki privacy review found no actual host/account/IP
+identifiers in the added material; unrelated untracked artifacts preserved.
