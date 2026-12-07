@@ -11448,3 +11448,12 @@ regressions and docs. Verification: 79 compactor / 287 repository tests passed,
 live DBT 54 models / 97 tests / two hooks passed; diff checks passed. No remote
 implementation update is implied. Wiki privacy review found no actual host/account/IP
 identifiers in the added material; unrelated untracked artifacts preserved.
+
+## [2026-12-06] cleanup | Older compactor qualification prefixes removed
+
+Verified and conditionally deleted 75 objects / 5,982,772 bytes across four older
+isolated RC-03/RC-05 test prefixes, including copied samples and trial outputs.
+Confirmed all four prefixes empty. Total qualification cleanup is 156 objects /
+38,796,670 bytes, separate from the earlier recovery-archive removal. Canonical raw,
+compacted data and completion evidence retained. Updated final verification; S3
+cleanup audit retained outside the deleted prefixes.

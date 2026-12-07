@@ -41,6 +41,14 @@ completion receipts, verification reports and reusable operational launchers rem
 retained. Cleanup audit is stored in S3 operational state outside Git. The separately
 deleted five-hour archive contained 46 objects; no raw-retention policy changed.
 
+Follow-up cleanup located four older isolated RC-03/RC-05 test prefixes outside
+the temporary namespace. Their live inventories matched the retained test evidence:
+75 objects / 5,982,772 bytes, including copied input samples and trial output shards.
+Exact-object conditional deletion completed and all four prefixes were confirmed
+empty. Combined qualification cleanup removed 156 objects / 38,796,670 bytes,
+in addition to the previously deleted recovery archive. Canonical raw and compacted
+data remain retained; the cleanup audit is stored separately in operational state.
+
 ## Canonical catch-up baseline and throughput revision
 
 ### Final untouched-hour continuation — completed
