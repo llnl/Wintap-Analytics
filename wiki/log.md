@@ -11457,3 +11457,17 @@ Confirmed all four prefixes empty. Total qualification cleanup is 156 objects /
 38,796,670 bytes, separate from the earlier recovery-archive removal. Canonical raw,
 compacted data and completion evidence retained. Updated final verification; S3
 cleanup audit retained outside the deleted prefixes.
+
+## [2026-12-08] ingest/intake | Docker NAT network visibility
+
+Reviewed the human-reported published-port handoff gap against current Wintap
+Linux hooks, shared endpoint/connection identity, Wintappy silver SQL and Docker/
+conntrack documentation. Added a sanitized diagnostic with canonical-field DuckDB
+candidate SQL and a P1 Open exploration TODO. Clarified container Accept versus
+reverse graph edges, absent NAT socket events versus collector loss, distinct
+pre/post-NAT IDs, managed aggregate timing, proxy exceptions and ambiguous joins.
+Updated network semantics and both discovery indexes. Five in-memory synthetic
+DuckDB assertions passed; no experiment rows or remote hosts were accessed.
+No hard contradictions flagged, no implementation authorized, no source/schema/
+firewall/deployment changes, and no actual host/account/IP identifiers persisted.
+<!-- HUMAN-REQUESTED: session summary 2026-12-08. GROUND_TRUTH: ../wintap/wintap/platform/linux/sensor/ebpf/NetworkSensor.cs; ../wintap/wintap/platform/linux/sensor/ebpf/tracers/network_ops_tracer.bpf.c; ../wintap/wintap/core/etl/transform/Transformer.cs; ../Wintap-PyUtil/wintap_dbt/models/silver/process_conn_incr.sql; https://docs.docker.com/engine/network/port-publishing/; https://docs.docker.com/engine/network/firewall-iptables/; https://conntrack-tools.netfilter.org/manual.html -->

@@ -111,6 +111,20 @@ for a retained-output audit that preserves this timing ambiguity.
 
 ## Analysis Implications
 
+### Docker forwarding is not a process-owned socket event
+
+Rootful Linux Docker bridge NAT can forward published-port traffic without a
+host-process Connect/Accept for the handoff. Current Linux socket hooks do not
+observe NAT translation; container Accept coverage must be verified separately.
+Changed endpoints normally yield different canonical `conn_id` values, so reversal
+invariance does not bridge NAT. Use separately evidenced translation/correlation
+relationships, not fabricated socket events or overwritten producer IDs.
+See [[wiki/diagnostic/docker-published-port-network-correlation]] for the actual
+silver-field DuckDB candidate query, managed-time caveats and operator validation;
+P1 exploration is [[wiki/todo/docker-nat-network-visibility]].
+<!-- GROUND_TRUTH: ../wintap/wintap/platform/linux/sensor/ebpf/NetworkSensor.cs §Start; ../wintap/wintap/core/etl/transform/Transformer.cs §CreateProcessConn; https://docs.docker.com/engine/network/firewall-iptables/ -->
+<!-- SYNTHESIS: socket observation and NAT forwarding are distinct grains; no live Docker experiment validation in this review. -->
+
 ### Connection identity compatibility boundary
 
 The accepted `conn_id` contract is context plus protocol and two IP/port endpoint

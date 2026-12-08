@@ -469,6 +469,7 @@ patch and host-bound agent state: [[wiki/work/host-process-identity-patch/verifi
 
 | Page | Confidence | Summary |
 |------|------------|---------|
+| [[wiki/diagnostic/docker-published-port-network-correlation]] | medium | Docker DNAT/socket visibility boundary, Wintap Linux container Accept expectations, canonical silver DuckDB candidate join and conntrack validation; live experiment unverified. |
 | [[wiki/diagnostic/linux-capability-data-quality-matrix]] | medium | Linux build/runtime/distro evidence and per-sensor CO-RE/fallback matrix; explains missing/placeholder fields, thread/identity/byte-count caveats, output permutations, and a recommended dataset capability receipt. |
 | [[wiki/diagnostic/lintap-rhel8-selinux-s3-policy]] | medium | Operator-reported RHEL 8 SELinux denials for Garage TCP upload and raw_sensor partition cleanup; custom port labeling, AVC triage, and host-local policy build/deploy notes. |
 | [[wiki/diagnostic/nesper-repro]] | high | Documents the standalone Fedora/shared-mount NEsper repro and the evidence that Bad IL range failures are output-location related. |
@@ -484,7 +485,10 @@ patch and host-bound agent state: [[wiki/work/host-process-identity-patch/verifi
 
 Priority finding intake queue: [[wiki/todo/index]] — tracks emerging bugs,
 data-quality issues, and enhancements before promotion into a full deep-dive
-feature folder. The provisional P2 [[wiki/todo/sensor-data-schema-versioning]]
+feature folder. The P1 [[wiki/todo/docker-nat-network-visibility]] tracks missing
+Docker published-port handoff visibility and pre/post-NAT correlation; corrected
+SQL and model details are in [[wiki/diagnostic/docker-published-port-network-correlation]].
+The provisional P2 [[wiki/todo/sensor-data-schema-versioning]]
 tracks tying build identity, immutable source tag/commit, and the emitted
 Wintap/Lintap host-feed version together, while keeping data-contract/S3
 compatibility distinct. Sensor code is frozen; the TODO is not implementation authorization. The P1
