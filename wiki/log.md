@@ -11471,3 +11471,17 @@ DuckDB assertions passed; no experiment rows or remote hosts were accessed.
 No hard contradictions flagged, no implementation authorized, no source/schema/
 firewall/deployment changes, and no actual host/account/IP identifiers persisted.
 <!-- HUMAN-REQUESTED: session summary 2026-12-08. GROUND_TRUTH: ../wintap/wintap/platform/linux/sensor/ebpf/NetworkSensor.cs; ../wintap/wintap/platform/linux/sensor/ebpf/tracers/network_ops_tracer.bpf.c; ../wintap/wintap/core/etl/transform/Transformer.cs; ../Wintap-PyUtil/wintap_dbt/models/silver/process_conn_incr.sql; https://docs.docker.com/engine/network/port-publishing/; https://docs.docker.com/engine/network/firewall-iptables/; https://conntrack-tools.netfilter.org/manual.html -->
+
+## [2026-12-08] analysis | Docker correlation gaps and task-context attribution
+
+Updated the existing P1 Docker TODO with sanitized local read-only silver/graph
+evidence: 20 mapped tuple groups, 14 time-correlated candidates, six opening/closing
+corroborated, four one-sided groups, and 11/16 shared groups with owner variation.
+Recorded aggregate timing, tolerance and negative controls, three direct-container
+controls, and adjacent-sample coverage limits. Current tracepoint fallback supplies
+a plausible task-context PID/server-role mechanism for Xorg/browser and other
+ownership changes, but deployed tier/object and raw provenance remain unverified.
+Updated diagnostic verification and intake row; original Accept-only SQL does not
+fit the inspected recording's Connect labels. No identifiers/private paths persisted,
+no sensor/schema/database changes, no live capture and no repair authorization.
+<!-- HUMAN-REQUESTED: conversation 2026-12-08. GROUND_TRUTH: ../wintap/wintap/platform/linux/sensor/ebpf/tracers/network_tracepoint.bpf.c §trace_inet_sock_set_state; wiki/todo/docker-nat-network-visibility.md. ANALYSIS-EVIDENCE: supplied local materialized silver tables and graph; artifact identifiers withheld. -->

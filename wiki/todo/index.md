@@ -46,7 +46,7 @@ recorded.
 
 | Priority | Item | State | Summary |
 | --- | --- | --- | --- |
-| P1 — High | [[wiki/todo/docker-nat-network-visibility]] | Open | Investigate missing Docker published-port handoff: qualify container socket coverage and correlate pre/post-NAT tuples without inventing host socket events or rewriting conn_id. |
+| P1 — High | [[wiki/todo/docker-nat-network-visibility]] | Open | Read-only silver inventory finds 14 time-correlated NAT-compatible groups, one-sided gaps and owner/role anomalies; verify deployed state-tracepoint attribution while preserving native IDs and inferred-edge provenance. |
 | P2 — Medium (provisional) | [[wiki/todo/sensor-data-schema-versioning]] | Open | When sensor development is reopened, tie build version, immutable source tag/commit, and the Wintap/Lintap host-feed identity together; separate this from DBT data-contract versioning and define release/S3 compatibility. Sensor code is frozen; intake is not implementation authorization. |
 | P1 — High | [[wiki/todo/s3-upload-binding-forbidden]] | Open | HEAD 403 leaves an old S3 upload binding unresolved and retries its exact denied key; define safe authorization-failure diagnostics and evidence-based recovery. |
 | P1 — High | [[wiki/todo/linux-file-fd-redirection-path-lifetime]] | Open | Successful redirected Writes lost or mislabeled as pipe; syscall proof and 0/6 immediate versus 6/6 held-FD control. General lifetime repair design pending. |

@@ -244,6 +244,17 @@ events and retain observed-versus-inferred provenance. The exploration queue is
 
 ## Review verification
 
-Source/schema review only; no running experiment or remote host was accessed.
-The SQL is intended as a bounded diagnostic, not a shipped DBT model. Synthetic
-DuckDB verification results are recorded in [[wiki/todo/docker-nat-network-visibility]].
+The initial review was source/schema-only. Subsequent user-authorized inspection
+of local materialized silver tables and a graph export confirms container-local
+tuple visibility, 14 time-correlated mapped groups, one-sided observation gaps and
+activity/ownership anomalies. Actual identifiers are not persisted. The inspected
+recording has Connect-labeled container openings and zero Accept/Send/Recv counters
+on both selected hosts; the Accept-only SQL above therefore returns unmatched
+clients for that recording. Do not silently relabel its Connect rows as Accept.
+Separate diagnostic opening/closing passes and provenance qualification are needed.
+The source-supported current-task fallback hypothesis is not deployed-object proof.
+
+The SQL remains a bounded diagnostic, not a shipped DBT model. Synthetic checks,
+sanitized real-data results, direct-container controls and remaining raw/deployed
+evidence limits are recorded in [[wiki/todo/docker-nat-network-visibility]].
+No remote host or live capture was accessed for this follow-up.
