@@ -3,6 +3,51 @@
 Append-only. Format: `## [YYYY-MM-DD] operation | description`
 Query: `grep "^## \[" log.md | tail -10`
 
+## [2026-12-09] review | Concise catch-up retrospective and documentation cleanup
+
+At human request, replaced compaction verification/handoff/plan iteration histories
+with current status, accepted evidence, limits, audit references and a concise
+retrospective. Approximately nine-hour session includes about 27 minutes of recorded
+batch runtime; preparation/recovery overhead is primary, but not fully timed.
+Test cleanup review delegated separately; active EC2 run and unrelated work unchanged.
+
+Cleanup review accepted shared receipt-test setup and shorter retry documentation
+in isolated candidates. Worker reports 84 harness, 79 compactor (two skipped) and
+287 main tests passed; parent reviewed diffs. No commit, publication or deployment.
+
+## [2026-12-09] verification | Final manual catch-up complete
+
+Read-only census verified all 322 hours through 05 UTC exclusive against frozen
+source identity, receipts and fresh output: 779,075 files / 36,184,781,853 bytes →
+3,902 shards / 11,538,671,941 bytes; 1,564,867,947 reported rows matched. Final
+35-hour batch took 31m25s. Raw retained; no cleanup or scheduling performed.
+Updated concise closeout pages. Additional census publication and dependency-aware
+local artifact cleanup remain pending.
+
+## [2026-12-09] implementation | Tactical human-driven continuation launcher
+
+Accepted external candidate: exact v7 inventory reuse, frozen configurable cutoff,
+fresh attempt, prior receipt compatibility and read-only final census. Parent ran
+101 tests successfully against isolated accepted source; Bash syntax/checksums passed.
+Unchanged compactor/resources, no automated recovery or scheduling. Linux local-only
+setup remains an operator gate before remote inventory. Published 15 bundle objects;
+all S3 readbacks match. No EC2 execution.
+
+EC2 preparation exposed a stale template-cutoff test assertion. Published a
+test-only fix after all 101 tests passed against a prepared later-cutoff config;
+configuration/attempt and processing behavior unchanged.
+
+## [2026-12-09] closeout | Latest human-driven catch-up and concise documentation
+
+Verified all 332 hours through 15 UTC exclusive: 823,441 source files /
+38,548,469,755 bytes → 4,040 shards / 12,290,606,917 bytes; 1,662,353,827 reported
+rows matched. Ten newly closed hours completed in 10m55s; 322 inherited source
+identities unchanged. Updated concise verification, handoff, plan, canonical page
+and retrospective. Raw retained; no cleanup or scheduling. Commit scope excludes
+separate hourly-manifest planning and agent artifacts.
+Both final census reports published under their attempt state prefixes and readback
+verified. Local obsolete-artifact cleanup remains deferred pending dependency checks.
+
 ## [2026-12-06] verification | Raw sensor compaction MILESTONE 4 closeout
 
 Recorded parent acceptance of RC-03 for its bounded tested scope, local synthetic
@@ -11457,6 +11502,55 @@ Confirmed all four prefixes empty. Total qualification cleanup is 156 objects /
 38,796,670 bytes, separate from the earlier recovery-archive removal. Canonical raw,
 compacted data and completion evidence retained. Updated final verification; S3
 cleanup audit retained outside the deleted prefixes.
+
+## [2026-12-08] preparation | Incremental manual catch-up refinement
+
+Human requests new manual catch-up and obsolete-artifact cleanup on a smaller
+eight-vCPU/15-GiB host. Operator guarantees UTC upload-time partition routing with
+no old-partition updates; drop three-hour heuristic and freeze December 8 20 UTC
+exclusive. Future :05 prior-hour cron is informational only, not implementation
+authorization. Continued Luna operational worker for an incremental frozen-inventory
+bundle, current implementation pin, old-receipt compatibility and conservative
+resource settings. No new canonical writes/deletes or obsolete-directory cleanup
+performed; raw retention and required completion/audit evidence preserved.
+
+Human subsequently adds the newly closed hour: this batch now freezes at December
+8 **21 UTC exclusive**, including the 20–21 UTC hour. Updated worker instructions;
+the cutoff remains fixed rather than rolling during execution.
+
+## [2026-12-08] verification | Incremental catch-up inventory accepted
+
+Portable v6 setup/inventory completed on EC2. Parent verified uploaded manifest
+digest: 314 hours, 269 complete, 45 pending; pending input 188,100 files / 9.013 GB.
+No blocked tasks, unknown routes or output conflicts. Frozen cutoff December 8
+21 UTC exclusive; historical source facts reused. Initial one-hour milestone is
+next; no new canonical compaction result claimed yet.
+
+## [2026-12-08] authorization | Bounded compactor HTTP/S3 retries
+
+Human requests simple retry margin after repeated COPY HEAD timeout/SSL failures.
+Current source uses four-second HTTP timeout and no retries; operational SDK also
+uses one attempt. Continued Luna implementation worker for bounded native HTTP/SDK
+request retries, timeout headroom, regressions and docs. No whole-COPY replay,
+automatic partial cleanup or overwrite permitted. Parent review/deployment handoff
+pending; frozen inventory, receipts, raw retention and hour deadlines preserved.
+
+## [2026-12-09] authorization | Extend retry catch-up to latest closed hour
+
+Human requests extension while retry preparation continues. Parent UTC clock
+sets new exclusive cutoff December 9 05 UTC, including 04–05 UTC. Preserve the
+original v6 manifest and verified output; add bounded listing of newly closed
+hours only. Retry worker is adapting v7 migration/extension and tests. No new
+remote inventory or compaction has occurred for the extended scope.
+
+## [2026-12-09] implementation | Bounded HTTP/S3 request retries
+
+Retry-only PyUtil commit `8e8bcfa` pushed: three SDK attempts, two DuckDB HTTP
+retries, timeout headroom, regressions and documentation. Unrelated manifest/DBT
+changes excluded. Updated canonical compaction documentation to distinguish
+transport retry from whole-task replay and deadline guarantees. Operational v7
+extension, historical receipt compatibility and bundle acceptance remain pending;
+no EC2 deployment or live retry qualification claimed.
 
 ## [2026-12-08] ingest/intake | Docker NAT network visibility
 

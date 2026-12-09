@@ -1,5 +1,10 @@
 # Wintap Ecosystem Wiki Index
 
+Catch-up retrospective: [[wiki/work/raw-sensor-compaction-revisited/retrospective]]
+summarizes the December 8–9 delays and next-round priorities. Current runbook and
+accepted evidence are consolidated in the feature handoff and verification pages;
+all 332 inventoried hours through December 9 15 UTC exclusive are verified complete.
+
 Raw sensor compaction: [[wiki/tool/raw-sensor-compaction]] documents the fixed-hour
 DuckDB 2.0.0 PyUtil writer/DBT reader, parent-accepted RC-03 tested scope, operational
 limits, neutral local RC-05 evidence, and successful bounded EC2 1/2/4-worker scaling.

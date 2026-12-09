@@ -11,7 +11,7 @@ grounded_by:
   - ../Wintap-PyUtil/wintap_dbt/README.md
   - ../Wintap-PyUtil/wintap_dbt/macros/paths.sql
 policy: agent-editable
-last_validated: 2026-12-06
+last_validated: 2026-12-09
 repo_scope: cross-repo
 implementation_area: data-pipeline
 event_domain: cross-domain
@@ -27,7 +27,7 @@ Wintap-PyUtil owns the standalone `extras/raw-sensor-compact/` writer and DBT
 consumer. The supported Python/DBT engine baseline is **DuckDB 2.0.0**. The writer
 uses fixed UTC family/hour tasks, source-only raw Parquet, retained originals, fixed
 v1 output contracts, and direct local or S3 Parquet writes. Entity/coordinator state,
-source deletion, checkpointing and automatic retry are not part of this route.
+source deletion, checkpointing and automatic whole-task retry are not part of this route.
 Analytics retains this shared documentation and the feature evidence in
 [[wiki/work/raw-sensor-compaction-revisited/implementation_plan]] and
 [[wiki/work/raw-sensor-compaction-revisited/verification]].
@@ -50,6 +50,17 @@ Assign non-overlapping ranges and one writer per output family/hour. If output
 already exists, it is skipped; failure after COPY may leave partial visible output
 and requires manual inspection before any separately authorized retry. Source files
 are not deleted or modified.
+
+The S3 request policy at implementation `8e8bcfa` tolerates bounded transient
+failures: boto3 standard retries allow three total attempts with 5-second connect
+and 30-second read timeouts; DuckDB HTTP requests allow two retries with 100 ms
+base wait and 2× backoff. DuckDB's timeout is set once at connection setup to at
+most 30 seconds and the remaining task budget. This does not replay COPY or
+authorize overwriting partial output. Ordinary HTTP 400/403 errors are not forcibly
+retried by the SDK. Request retry traffic is excluded from existing SDK-call and
+DuckDB HTTP traffic metrics; those counters are not physical network-request totals.
+Transport retries do not provide a strict end-to-end invocation deadline.
+<!-- GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/s3_compaction.py §s3_session; §_configure_http_retries; ../Wintap-PyUtil/extras/raw-sensor-compact/README.md -->
 
 Example from the PyUtil root:
 
@@ -138,35 +149,17 @@ the package README for the current complete explanation.
 
 ## Accepted test scope and performance status
 
-Parent acceptance for RC-03 is scoped to the tested direct fixed-hour S3 route:
-bounded representative process, network (both TCP and UDP), process-file, and
-pidstat fidelity with independent fixed-contract comparisons, plus earlier two-hour
-pidstat independent workers and a selected compacted DBT network reader check. This
-does not certify every family/history, every failure/resource combination, or a hard
-network deadline. Detailed retained outputs and exact evidence are in the linked
-verification record.
+Accepted direct-S3 fidelity covers representative process, TCP/UDP network,
+process-file and pidstat hours with independent fixed-contract comparisons. It does
+not certify all historical families, failure modes or hard network deadlines.
 
-RC-05 local shard-size and reader comparisons use correctness gates and include all
-writer validation. The local component is complete with neutral, scoped evidence;
-the subsequent bounded EC2 1/2/4-worker S3 trial passed exact output comparisons. No speedup is
-promised and no repeated runs are required until a favorable result. Measurements
-are recorded in the feature verification. The 1.2-million-row synthetic local run
-was neutral/inconclusive: median validated writer times were 1.263/1.241/1.236 s at
-64/128/256 MiB, with output shard counts 2/1/1; the reader-mode timings were also
-near-equal. DuckDB 2.0.0 default row groups matched explicit 122,880 rows, so no
-override was added. Retain the 128 MiB target as an operational default, not a
-performance claim. The benchmark used one approximately 96 MiB raw file; it does not
-test many-small-file overhead or demonstrate the principal expected compaction
-benefit. Treat that as an unmeasured follow-up, not a reason to repeat this bounded
-benchmark. Earlier local-host S3 attempts had credential/timeout failures. The
-subsequent human-operated EC2 trial completed the same 629-object, four-hour workload
-in 298.583/161.804/80.291 seconds with 1/2/4 processes (3.72x serial speedup at four).
-All three produced 16 shards and 1,074,201 rows; exact serial/parallel comparisons
-passed. This is one bounded trial using the default shared credentials profile,
-not a large-scale throughput, downstream reader-speed, or instance-role write
-qualification. Temporary qualification data is subject to the subsequent authorized
-cleanup recorded in verification. See verification for measured
-resource settings, authentication repairs, and the harness timeout discrepancy.
+Local 64/128/256-MiB shard and reader tests were neutral on one approximately
+96-MiB synthetic input; they did not measure many-small-file benefits. Retain the
+128-MiB target and default row groups without a general performance claim.
+One matched four-hour S3 trial took 298.583/161.804/80.291 seconds with 1/2/4 workers;
+exact serial/parallel output multisets matched. This is bounded worker-scaling
+evidence, not a downstream-reader or full-history benchmark. Accepted results and
+audit references are in [[wiki/work/raw-sensor-compaction-revisited/verification]].
 
 <!-- GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/README.md; ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/cli.py; wiki/work/raw-sensor-compaction-revisited/verification.md -->
 
@@ -180,12 +173,18 @@ complete family receipts, live destination identities and reported row counts:
 comparison. Five partial hours were archived, cleared and successfully rebuilt;
 their archive was deleted only after final verification. Raw data remains retained.
 
-Four/eight-worker disjoint tuning measured 116/213 files/s. A twelve-worker
-continuation processed 373,356 files in 19m12s at 324 files/s, with 8.8% mean CPU
-and 4.34 GB peak observed compactor RSS on a 32-vCPU host. These different workloads
-are operational evidence rather than matched concurrency benchmarks. Future runs
-should preserve memory headroom when changing instance size or worker count.
-<!-- GROUND_TRUTH: wiki/work/raw-sensor-compaction-revisited/verification.md §Final untouched-hour continuation; §Optimized eight-worker result -->
+A twelve-worker continuation took 19m12s at approximately 324 files/s. Subsequent
+four-worker qualification uses a smaller host and different input; do not interpret
+unmatched rates as a regression. Preserve memory headroom when changing profiles.
+<!-- GROUND_TRUTH: wiki/work/raw-sensor-compaction-revisited/verification.md §Accepted verification -->
+
+The latest manual continuation is verified complete: **332 inventoried hours
+through December 9 15 UTC exclusive**, 823,441 source files / 38.548 GB → 4,040 shards /
+12.291 GB, with 1,662,353,827 reported rows matching. All receipts matched frozen source
+and fresh destination identities; raw remains retained. The final 35-hour batch took
+31m25s with four workers; the subsequent ten-hour manual round took 10m55s.
+No full-payload equality or automatic scheduling is implied.
+<!-- GROUND_TRUTH: wiki/work/raw-sensor-compaction-revisited/verification.md §Current disposition; §Accepted verification -->
 
 ## DBT reader and runtime removals
 
