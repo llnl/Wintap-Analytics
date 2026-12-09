@@ -8,6 +8,13 @@ all 332 inventoried hours through December 9 15 UTC exclusive are verified compl
 Raw sensor compaction: [[wiki/tool/raw-sensor-compaction]] documents the fixed-hour
 DuckDB 2.0.0 PyUtil writer/DBT reader, parent-accepted RC-03 tested scope, operational
 limits, neutral local RC-05 evidence, and successful bounded EC2 1/2/4-worker scaling.
+Compaction-manifest follow-up: [[wiki/todo/compaction-hour-manifests]] captures the
+reported 24-hour DBT preflight delay and selected all-family hourly manifests; detailed planning is in
+[[wiki/work/hourly-compaction-manifests/brief]], [[wiki/work/hourly-compaction-manifests/design]],
+[[wiki/work/hourly-compaction-manifests/implementation_plan]],
+[[wiki/work/hourly-compaction-manifests/verification]] and
+[[wiki/work/hourly-compaction-manifests/dev_handoff]] (paused partial implementation;
+not production/remote qualified).
 [[wiki/work/raw-sensor-compaction-revisited/family-catalog-v1]] records the 26
 producer-defined v1 routes and type/order rules;
 [[wiki/work/raw-sensor-compaction-revisited/implementation_plan]] and

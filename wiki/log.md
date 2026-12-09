@@ -48,6 +48,40 @@ separate hourly-manifest planning and agent artifacts.
 Both final census reports published under their attempt state prefixes and readback
 verified. Local obsolete-artifact cleanup remains deferred pending dependency checks.
 
+## [2026-12-07] intake | Compaction hour manifests for DBT discovery
+
+Added a P2 medium-provisional TODO to investigate immutable all-family hourly
+manifests for compacted DBT discovery, preserving completeness and contract checks
+while accounting for downstream readers. Captured the human-reported 24-hour build
+timing (~6.5 minutes total, ~4.5 minutes in initial preflight) and on-prem-to-S3
+latency context without host identifiers. Linked the existing daily-tier intake;
+no implementation or source changes authorized.
+<!-- HUMAN-REQUESTED: conversation 2026-12-07. GROUND_TRUTH: ../Wintap-PyUtil/wintap_dbt/macros/validate_source.sql; ../Wintap-PyUtil/wintap_dbt/macros/paths.sql; ../Wintap-PyUtil/wintap_dbt/dbt_project.yml -->
+
+## [2026-12-07] planning | Hourly compaction manifests
+
+Promoted the medium-priority manifest intake into a feature folder after the human
+confirmed the all-family-per-hour direction. The plan requires explicit terminal
+outcomes for all 26 families, common source/run identity, local/S3 publication,
+read-only historical backfill, strict manifest-required DBT, contiguous-prefix tail
+clamping with interior-gap failure, and always-visible requested/effective range
+reporting. DBT is the only first migration; other readers are inventory-only. Source
+identity, distributed outcome aggregation, atomic generation selection and DBT
+inventory reuse remain design gates. No implementation or source changes authorized.
+<!-- HUMAN-REQUESTED: conversation 2026-12-07. GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/cli.py; ../Wintap-PyUtil/wintap_dbt/macros/validate_source.sql; ../Wintap-PyUtil/wintap_dbt/macros/paths.sql -->
+
+## [2026-12-09] implementation | Hourly compaction manifests paused
+
+Committed/pushed a partial PyUtil development slice: canonical all-family hour
+manifests, one-invocation finalization with source-inventory checks, strict local DBT
+manifest resolution/exact-file scans/range reporting, and read-only evidence-gap
+assessment. Synthetic/full-suite checks passed at the recorded revisions. Historical
+manifest publication, durable distributed receipts, S3 DBT qualification, generation
+pointer semantics and remote performance remain open; production cutover is not
+qualified. HostActivity readers remain unchanged. See the implementation checklist,
+verification, and resume handoff for exact caveats and test chronology.
+<!-- HUMAN-REQUESTED: conversation 2026-12-09. GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/manifests.py; ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/cli.py; ../Wintap-PyUtil/wintap_dbt/macros/validate_source.sql -->
+
 ## [2026-12-06] verification | Raw sensor compaction MILESTONE 4 closeout
 
 Recorded parent acceptance of RC-03 for its bounded tested scope, local synthetic
