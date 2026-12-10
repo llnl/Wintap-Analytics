@@ -39,6 +39,8 @@ tags: [feature-work, implementation-plan, compaction]
 
 - [x] Standalone `create-compact-db` local view-only catalog builder, manual
   publication/reader commands and local tests; remote reader gate remains manual.
+- [x] Enable Hive partition pruning with contract-compatible VARCHAR partition
+  types and explicit EC2 instance-role authentication by default.
 
 - [x] Freeze narrow five-second boundary allowance for new checkpoint rounds;
   bounded automatic upload timing/version investigation and concise findings.

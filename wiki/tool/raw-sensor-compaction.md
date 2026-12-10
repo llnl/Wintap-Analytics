@@ -39,8 +39,11 @@ Analytics retains this shared documentation and the feature evidence in
 
 `uv run --locked create-compact-db` builds a local DuckDB view-only catalog over
 available known top-level compacted families. It skips absent families, refuses
-existing output and empty catalogs, reads stored partition columns without Hive
-inference, and prints manual publication and reader secret/ATTACH commands. No S3
+existing output and empty catalogs, enables Hive file pruning on VARCHAR
+`dayPK`/`hourPK`, and prints manual publication and reader secret/ATTACH commands.
+Default authentication explicitly uses EC2 instance roles; optional profiles use
+shared-file credentials. Stored partition values must match directory partitions;
+network `protoPK` remains physical. No S3
 writes or catch-up claims occur; credentials are not embedded. Live globs expose
 new hours without rebuilding, but do not constitute a certified output snapshot.
 Readers require access to both the catalog and underlying Parquet. Local DuckDB

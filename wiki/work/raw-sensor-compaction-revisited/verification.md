@@ -53,8 +53,11 @@ bytes matched. The original v6 manifest is immutable and remains usable as evide
 
 View-only catalog bonus: `create-compact-db` builds a local catalog and prints,
 but does not execute, publication and reader initialization. Local tests verify
-no physical tables/secrets, stored partition values, new-hour discovery through
+no physical tables/secrets, matching stored/path partition values, new-hour discovery through
 read-only attachment, no-overwrite, empty-catalog refusal and CLI guidance.
+Hive discovery is enabled with VARCHAR `dayPK`/`hourPK`; EXPLAIN confirms file
+filters and scanning one of two files. Default secret SQL explicitly uses the EC2
+instance credential chain; explicit profiles retain shared-file selection.
 `uv run --locked pytest -q`: **163 passed, two skipped**. Ruff for the new module
 and tests excluding long lines passed. No remote build/publication/attachment run;
 these remain human-operated acceptance steps, not implied certification.

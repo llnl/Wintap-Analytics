@@ -1,5 +1,12 @@
 # Wintap Ecosystem Wiki Operation Log
 
+## [2026-12-10] refinement | Catalog Hive pruning and instance roles
+
+Enabled Hive partition discovery with explicit VARCHAR day/hour types in the
+view-only catalog. Local EXPLAIN proves one-of-two file pruning. Default secret
+SQL selects EC2 instance roles; profile override remains available. Credentials
+are runtime-local, not embedded. Remote qualification/publication remains manual.
+
 ## [2026-12-10] enhancement | View-only compacted DuckDB catalog
 
 Added standalone `create-compact-db` to PyUtil: local views over available compacted
