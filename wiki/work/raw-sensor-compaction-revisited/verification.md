@@ -49,6 +49,31 @@ bytes matched. The original v6 manifest is immutable and remains usable as evide
 
 ### December 10 source-tree integration
 
+### S3 checkpoint successor
+
+Implemented default S3-authoritative continuation alongside unchanged explicit
+legacy workdir commands. Immediate checkpoint admission, new-interval-only
+destination/source scope, exclusive round/command claims, portable local cache,
+explicit recovery, migration and historical audit are covered by ten new tests.
+Two successive rounds do not visit historical hour prefixes; stale pointer and
+immutable-evidence conflicts fail, publication interruption is retryable, and two
+hosts/concurrent commands fail before dispatch.
+PyUtil implementation commit: `6eec0f0` on the existing feature branch.
+
+Parent commands/results:
+
+- Tool: `uv run --locked pytest -q` — **143 passed, two skipped**.
+- PyUtil root: `uv run --locked pytest -q` — **288 passed**.
+- Tool Ruff excluding retained long lines, CLI help and `git diff --check` — passed.
+
+No AWS calls, migration or EC2 changes performed during this implementation. The
+human is completing a legacy run; do not update that checkout mid-run. Migration
+requires its successful final report and stopped workers, rechecks legacy evidence
+once, then publishes the checkpoint anchor. Human Linux qualification and a real
+checkpoint round remain pending. No expiry, automatic takeover/deletion or storage
+fencing against incorrectly asserted stopped workers is claimed. Historical
+immutability/checkpoint trust replaces routine recursive verification deliberately.
+
 Operator feedback exposed an opaque previous-output check: local preparation GO
 was confused with inventory readiness, and a failed whole-tree destination scan
 discarded its mismatch details. The reporting repair explicitly limits preparation

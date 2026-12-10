@@ -1,5 +1,10 @@
 # Wintap Ecosystem Wiki Index
 
+[[wiki/work/raw-sensor-compaction-revisited/checkpoint-design]] documents the new
+S3-authoritative catch-up default: immediate checkpoint trust, new-hour-only checks,
+automatic predecessor discovery and exclusive claims. Finish the active legacy
+round before migration; local tests pass, human Linux/remote acceptance pending.
+
 Manual catch-up infographic: [[wiki/work/raw-sensor-compaction-revisited/manual-catchup-flow]]
 maps the four human gates, local/S3 state and repeated scan boundaries.
 The source-tree PyUtil runner now uses `uv run --locked raw-sensor-catchup` with

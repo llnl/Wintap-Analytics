@@ -37,6 +37,16 @@ Analytics retains this shared documentation and the feature evidence in
 
 ## Layout, invocation and task boundaries
 
+The default manual CLI now uses S3-authoritative checkpoint state without WORK or
+PREVIOUS variables: `prepare --latest-complete` finds the latest completed checkpoint,
+claims exclusive ownership and inventories new hours; `run`, `status`, `verify`
+operate on that interval. Completed history is trusted, not recursively rescanned;
+`audit` is explicit. Round and command claims never expire automatically. Migration
+is a one-time reviewed legacy verification after old workers stop. Explicit
+`--workdir` selects the earlier workflow described below. Human Linux/migration
+acceptance remains pending.
+<!-- GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/catchup/checkpoints.py; ../Wintap-PyUtil/extras/raw-sensor-compact/README.md -->
+
 Human-driven catch-up uses committed source, not a deployment bundle. From
 `extras/raw-sensor-compact/`, run `uv run --locked raw-sensor-catchup --workdir WORK`
 with separate `prepare`, `inventory`, `run`, `status` and `verify` commands. Each

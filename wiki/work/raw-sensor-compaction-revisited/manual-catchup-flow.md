@@ -20,6 +20,11 @@ tags: [compaction, operations, drawio, workflow, s3]
 
 # Manual catch-up infographic
 
+**Legacy explicit-workdir flow:** this diagram remains useful for the running old
+round. The new default S3 checkpoint workflow is documented in
+[[wiki/work/raw-sensor-compaction-revisited/checkpoint-design]]; it removes manual
+predecessor selection and historical scans. Do not update a running checkout.
+
 Open [the editable Draw.io diagram](manual-catchup-flow.drawio) in diagrams.net
 or a Draw.io editor. Four columns show **prepare → inventory/review → run → verify**;
 the lower lanes show local files, S3 prefixes and scan behavior.

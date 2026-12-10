@@ -1,5 +1,14 @@
 # Wintap Ecosystem Wiki Operation Log
 
+## [2026-12-10] implementation | S3 checkpoint catch-up successor
+
+Implemented immediate-checkpoint/new-hour-only continuation, canonical S3 config
+and evidence, exclusive non-expiring round/command claims, explicit recovery and
+historical audit. Legacy explicit workdir commands remain available; active human
+run is untouched. Parent: 143 tool tests (two skipped), 288 main tests; lint/help/diff
+checks passed. No AWS migration or EC2 execution. Migration waits for the old
+run's final verification and stopped workers; remote acceptance remains pending.
+
 ## [2026-12-10] fix | Short inventory failure review
 
 Added small plain-text failure companions and local `review` for existing JSON.

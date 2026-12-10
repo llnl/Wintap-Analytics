@@ -34,6 +34,16 @@ tags: [feature-work, handoff, compaction, operations]
 
 ## Immediate next steps
 
+**Checkpoint successor:** finish the currently running legacy round and its old
+verification before updating the EC2 checkout. New default commands find canonical
+S3 state without WORK/PREVIOUS; explicit `--workdir` preserves the legacy workflow.
+Then run Linux tests and `migrate --from-workdir /path/to/completed/round
+--workers-stopped` once. Subsequent `prepare --latest-complete`, `run`, `status`,
+`verify` use immediate checkpoints and new-hour-only checks. See
+[[wiki/work/raw-sensor-compaction-revisited/checkpoint-design]] and PyUtil README.
+Do not run legacy and checkpoint launchers together; legacy does not honor the
+new claim. Explicit resume/release requires all old workers actually stopped.
+
 December 10 authorization supersedes bundle execution. Use the committed PyUtil
 source tree, with `uv run --locked raw-sensor-catchup` from
 `extras/raw-sensor-compact/`; see its README for the short runbook. No interpreter

@@ -37,6 +37,11 @@ tags: [feature-work, implementation-plan, compaction]
 
 ## Active closeout
 
+- [x] Implement S3 checkpoint continuation and exclusive ownership per
+  [[wiki/work/raw-sensor-compaction-revisited/checkpoint-design]]. Preserve the
+  currently running legacy round; migration occurs only after final verification.
+- [ ] Human Linux/migration/real checkpoint-round acceptance.
+
 - [x] Integrate reusable catch-up into the PyUtil source tree with `uv run`, concise
   GO/NO-GO step summaries and file-based detailed evidence; parent local suites pass.
   Retain per-round operational state outside Git and all safety checks.
