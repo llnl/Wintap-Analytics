@@ -37,6 +37,9 @@ tags: [feature-work, implementation-plan, compaction]
 
 ## Active closeout
 
+- [x] Freeze narrow five-second boundary allowance for new checkpoint rounds;
+  bounded automatic upload timing/version investigation and concise findings.
+
 - [x] Lightweight read-only `progress` with whereabouts, next action and bounded
   UTC-hour receipt bar; no output/raw scans or claims.
 

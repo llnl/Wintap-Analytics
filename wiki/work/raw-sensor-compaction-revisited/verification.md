@@ -51,6 +51,18 @@ bytes matched. The original v6 manifest is immutable and remains usable as evide
 
 ### S3 checkpoint successor
 
+Boundary-tolerance refinement: new checkpoint configs freeze a five-second
+per-partition-close allowance. Both pre/post source rechecks preserve that deadline
+and still reject changed identities; old configs are not upgraded. Automatic
+exception investigation uses bounded HEAD timestamp/version reads and concise
+family/hour timing findings, with exact object evidence outside the wiki.
+Parent tool suite: **159 passed, two skipped**; Ruff excluding retained long lines
+and diff checks passed. Tests cover 0/1/5/6-second and one-hour delays, successful
+receipt verification, changed-object rejection, old-config strictness and bounded
+metadata failures. No sensor changes, remote probes or state changes performed
+during implementation; the previously inspected one-second boundary crossing is
+the motivating evidence, not proof of a sensor defect.
+
 Read-only `progress` adds current workflow position, next command and a scaled UTC
 receipt bar (24 hours by default, maximum 96). It reads latest checkpoint/active
 metadata and bounded concurrent receipt GETs, not raw/output trees; no source-pin

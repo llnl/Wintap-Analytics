@@ -44,8 +44,19 @@ operate on that interval. Completed history is trusted, not recursively rescanne
 `audit` is explicit. Round and command claims never expire automatically. Migration
 is a one-time reviewed legacy verification after old workers stop. Explicit
 `--workdir` selects the earlier workflow described below. Human Linux/migration
-acceptance remains pending.
+qualification and migration have passed; see feature verification for evidence.
 <!-- GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/catchup/checkpoints.py; ../Wintap-PyUtil/extras/raw-sensor-compact/README.md -->
+
+For quick orientation, `progress` reads bounded recent receipts and checkpoint
+metadata without raw/output scans, claims or writes. Its UTC-hour bar and next
+action are advisory; `status` checks outputs and `verify` publishes completion.
+New checkpoint rounds freeze a five-second source admission allowance after each
+partition closes, without extending the processing interval. Existing frozen
+configs retain strict behavior; pre/post source identity checks still reject
+added or changed files. Boundary arrivals trigger at most five read-only metadata
+and bounded version probes, with concise timing findings; longer arrivals block.
+Findings distinguish evidence from hypotheses about uploader behavior.
+<!-- GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/catchup/checkpoints.py §progress; §investigate_arrivals; ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/catchup/core.py §inventory; §source_recheck -->
 
 Human-driven catch-up uses committed source, not a deployment bundle. From
 `extras/raw-sensor-compact/`, run `uv run --locked raw-sensor-catchup --workdir WORK`

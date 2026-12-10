@@ -1,5 +1,13 @@
 # Wintap Ecosystem Wiki Operation Log
 
+## [2026-12-10] fix | Narrow upload boundary tolerance and investigation
+
+New checkpoint rounds freeze five-second per-partition-close admission, preserving
+source identity checks and old frozen configs. Boundary exceptions trigger capped
+read-only metadata/version investigation with concise timing findings and retained
+evidence. Parent tests: 159 passed, two skipped; lint/diff checks passed. No sensor
+changes, remote state changes or cleanup; inference is explicitly not sensor proof.
+
 ## [2026-12-10] enhancement | Fast catch-up whereabouts and receipt bar
 
 Added read-only `progress`: verified cutoff, active round/step, next action and
