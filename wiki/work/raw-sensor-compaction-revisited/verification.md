@@ -49,6 +49,15 @@ bytes matched. The original v6 manifest is immutable and remains usable as evide
 
 ### December 10 source-tree integration
 
+Operator feedback exposed an opaque previous-output check: local preparation GO
+was confused with inventory readiness, and a failed whole-tree destination scan
+discarded its mismatch details. The reporting repair explicitly limits preparation
+GO to local configuration, retains failure evidence in the new workdir's
+`diagnostics/`, reports example paths/counts and distinguishes entries at/after the
+previous cutoff. It does not relax certification or authorize deletion. Parent tool
+suite: `uv run --locked pytest -q` — **132 passed, two skipped**. No remote
+diagnosis performed; the operator's actual mismatching paths remain unknown.
+
 Parent independently ran:
 
 - PyUtil root: `uv run --locked pytest -q` — **288 passed**.

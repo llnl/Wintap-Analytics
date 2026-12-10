@@ -1,5 +1,14 @@
 # Wintap Ecosystem Wiki Operation Log
 
+## [2026-12-10] fix | Actionable catch-up inventory failures
+
+Clarified preparation GO as local-only, retained failed baseline output-check
+evidence under the new round diagnostics directory, and added mismatch counts,
+example paths, cutoff classification and safe next actions. Whole-tree comparison
+with an older inventory can flag later output; actual remote cause remains unknown.
+No safety bypass, remote processing or deletion. Parent tool suite: 132 passed,
+two skipped; updated runbook and verification.
+
 ## [2026-12-10] implementation | Source-tree manual catch-up
 
 Integrated the reusable runner into PyUtil with one `uv run --locked
