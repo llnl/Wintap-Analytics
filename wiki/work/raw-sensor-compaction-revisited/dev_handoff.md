@@ -7,7 +7,7 @@ grounded_by:
   - wiki/work/raw-sensor-compaction-revisited/verification.md
   - ../Wintap-PyUtil/extras/raw-sensor-compact/README.md
 policy: agent-editable
-last_validated: 2026-12-09
+last_validated: 2026-12-10
 repo_scope: cross-repo
 implementation_area: data-pipeline
 event_domain: cross-domain
@@ -28,24 +28,34 @@ tags: [feature-work, handoff, compaction, operations]
   comprises 322 verified hours. Latest aggregate verification is recorded in verification.
 - Resource profile: four workers, two SQL threads and 2 GB memory/spill each;
   128-MiB target. Explicit default credentials; no STS preflight or role assumption.
-- EC2 remains human-operated. Do not update its checkout or published bundle mid-run.
+- EC2 remains human-operated. Do not update its checkout mid-run.
 - Operational configuration/results stay outside Git and in S3. Preserve v6 inventory
   and shared receipts; source upload-time historical immutability is a human guarantee.
 
 ## Immediate next steps
 
-The tactical manual launcher passed 101 local tests and human EC2 setup, then
-completed the new round without compactor changes. Use the published test-only fix
-alongside the bundle; the template-cutoff assertion was corrected. The launcher
-trusts the exact v7 baseline, not arbitrary subsequent inventories: it does not yet
-support chaining from this 332-hour attempt. Do not infer unrestricted recurring
-continuation support. Preserve the prepared configs, inventories and shared receipts.
+December 10 authorization supersedes bundle execution. Use the committed PyUtil
+source tree, with `uv run --locked raw-sensor-catchup` from
+`extras/raw-sensor-compact/`; see its README for the short runbook. No interpreter
+export, bundle install or external review script is needed.
+Source integration commit: `d210450d961fa91e3a63dad038947a1b9eb56a95`.
 
-1. Final censuses, receipts and batch markers are durably retained in S3.
-2. Confirm configuration dependencies and required evidence before proposing exact
-   obsolete local launcher/spill cleanup. Do not delete raw or certified output.
-3. Integrate accepted documentation/test cleanup separately if requested. No deployment
-   change, unrelated manifest/DBT cleanup, cron or automatic recovery is implied.
+1. Update the source checkout only between rounds; run Linux local tests before
+   remote inventory. Preparation requires the approved branch and clean tracked
+   HEAD, freezes that commit and the cutoff, and creates a fresh external workdir.
+2. First continuation: retain the completed 332-hour workdir and its exact old
+   prepared config. Later rounds read `config.json` from the preceding workdir.
+3. Review separate `prepare`, `inventory`, `run`, `status` and `verify` summaries.
+   Repeat bounded runs manually; never infer completion from a batch alone.
+4. Preserve `final-verification.json` for the next continuation. Inventory authenticates
+   manifest chains and prior receipts/output before discovering only new raw hours.
+5. Source-tree Linux qualification and a real successive round remain acceptance
+   gates. The earlier external candidate passed 106 parent tests and the actual
+   332-hour baseline census; this is not proof of a new source-tree EC2 run.
+
+No merges, cleanup, scheduling, automatic recovery or unrelated manifest/DBT changes
+are authorized. Preserve old configuration/evidence dependencies and all raw/certified
+output; historical source immutability remains a human guarantee.
 
 ## Invariants
 

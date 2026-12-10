@@ -5,13 +5,14 @@ confidence: high
 grounded_by:
   - ../Wintap-PyUtil/extras/raw-sensor-compact/README.md
   - ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/cli.py
+  - ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/catchup/cli.py
   - ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/contracts.py
   - ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/local_compaction.py
   - ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/s3_compaction.py
   - ../Wintap-PyUtil/wintap_dbt/README.md
   - ../Wintap-PyUtil/wintap_dbt/macros/paths.sql
 policy: agent-editable
-last_validated: 2026-12-09
+last_validated: 2026-12-10
 repo_scope: cross-repo
 implementation_area: data-pipeline
 event_domain: cross-domain
@@ -35,6 +36,18 @@ Analytics retains this shared documentation and the feature evidence in
 <!-- GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/README.md; ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/cli.py; ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/contracts.py -->
 
 ## Layout, invocation and task boundaries
+
+Human-driven catch-up uses committed source, not a deployment bundle. From
+`extras/raw-sensor-compact/`, run `uv run --locked raw-sensor-catchup --workdir WORK`
+with separate `prepare`, `inventory`, `run`, `status` and `verify` commands. Each
+prints a concise summary; detailed inventories, receipts and run reports remain
+in per-round local/S3 state. Preparation freezes the approved clean tracked HEAD
+and cutoff; continuation authenticates inherited manifest/receipt provenance and
+fresh output before new-hour raw discovery. `status` is a fresh read-only census;
+`verify` additionally saves create-only final evidence. This is not a scheduler,
+automatic recovery mechanism or the separate DBT hour-manifest feature. Linux
+source-tree qualification and a real successive round remain operator gates.
+<!-- GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/catchup/cli.py; ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/catchup/regular.py; ../Wintap-PyUtil/extras/raw-sensor-compact/README.md -->
 
 ```text
 <raw_sensor>/<event>/dayPK=YYYYMMDD/hourPK=HH/**/*.parquet

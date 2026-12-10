@@ -1,5 +1,11 @@
 # Wintap Ecosystem Wiki Index
 
+Manual catch-up infographic: [[wiki/work/raw-sensor-compaction-revisited/manual-catchup-flow]]
+maps the four human gates, local/S3 state and repeated scan boundaries.
+The source-tree PyUtil runner now uses `uv run --locked raw-sensor-catchup` with
+concise step summaries; no bundle installation. Local tests pass; Linux/next-round
+acceptance remains human-operated.
+
 Catch-up retrospective: [[wiki/work/raw-sensor-compaction-revisited/retrospective]]
 summarizes the December 8–9 delays and next-round priorities. Current runbook and
 accepted evidence are consolidated in the feature handoff and verification pages;

@@ -5,10 +5,12 @@ confidence: medium
 grounded_by:
   - ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/s3_compaction.py
   - ../Wintap-PyUtil/extras/raw-sensor-compact/tests/test_s3_compaction.py
+  - ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/catchup/cli.py
+  - ../Wintap-PyUtil/extras/raw-sensor-compact/tests/catchup/test_regular.py
   - ../Wintap-PyUtil/extras/raw-sensor-compact/scripts/rc05_benchmark.py
   - wiki/tool/raw-sensor-compaction.md
 policy: agent-editable
-last_validated: 2026-12-09
+last_validated: 2026-12-10
 repo_scope: cross-repo
 implementation_area: data-pipeline
 event_domain: cross-domain
@@ -37,11 +39,34 @@ This is receipt/metadata assurance, not an exhaustive payload-equivalence scan.
 | `22631c5` | COPY diagnostics and compacted-only DBT entry points; v6 receipts. |
 | `8e8bcfaf0e413288cf268ae9cd2b272c9829f2e0` | Bounded HTTP/S3 request retries; current v7 pin. |
 
-Operational bundles, configurations, exact inventories, receipts and reports are
-outside Git. The published v7 bundle has 11 objects / 614,334 bytes; all readback
+Operational configurations, exact inventories, receipts and reports are outside
+Git. The current manual runner is integrated into PyUtil's source tree; historical
+bundles remain retained evidence, not the deployment path. The published v7 bundle
+has 11 objects / 614,334 bytes; all readback
 bytes matched. The original v6 manifest is immutable and remains usable as evidence.
 
 ## Accepted verification
+
+### December 10 source-tree integration
+
+Parent independently ran:
+
+- PyUtil root: `uv run --locked pytest -q` — **288 passed**.
+- `extras/raw-sensor-compact/`: `uv run --locked pytest -q` — **131 passed,
+  two skipped**. Includes successive synthetic rounds with distinct source commits,
+  prepared configurations, chain/receipt rejection, pending/partial-output status,
+  concise summaries and empty-batch handling.
+- PyUtil `git diff --check` — passed.
+- Source committed as `d210450d961fa91e3a63dad038947a1b9eb56a95` on the existing
+  feature branch. Post-commit local `checkout()` preflight passed against actual
+  clean tracked HEAD; unrelated untracked diagram preserved.
+
+The single `raw-sensor-catchup` entry point replaces external scripts and interpreter
+exports. Default summaries distinguish GO, NO GO and INCOMPLETE; optional `--json`
+preserves detailed review. Source preparation pins actual clean tracked HEAD; exact
+historical receipt pins remain unchanged. No raw/schema/compactor changes, manifest
+finalization, AWS calls or EC2 processing were performed in this qualification.
+Linux local tests and an actual subsequent round remain human acceptance gates.
 
 | Gate | Evidence and scope |
 | --- | --- |
@@ -67,6 +92,19 @@ was 3,722 pages / 39,108 objects, including destination route probes. There were
 6,913 destination routes. Reconciliation request-count optimization remains open.
 
 ## Failures resolved; limitations retained
+
+Reusable manual continuation candidate passed **106 parent tests in 15.108 seconds**
+against the accepted isolated source pin, including two successive synthetic rounds
+without future identity/count edits. Per-round configs are outside the immutable
+bundle; inherited receipts are task-bound to authenticated persisted manifest chains.
+Baseline receipt/output verification precedes new raw listing. Chain depth is bounded
+to 64 manifests. No scheduler, cleanup, COPY replay or source-pin change.
+Parent read-only bootstrap review verified all 332 actual baseline tasks, unchanged
+output identities and matching 1,662,353,827 reported rows; no errors. This exercised
+the reusable candidate's baseline verifier against real retained state without raw
+relisting. Linux setup and new-round processing remain human-operated acceptance.
+Published 17 reusable bundle objects; all readbacks matched. Manifest file hash:
+`6466bc571f6226264b8ed1a1245e3f9c5b58c136fa8d81ca0c199b02958cca48`.
 
 Tactical manual continuation candidate: parent independently ran
 `python -m unittest -q test_catchup test_continuation test_verify` with an explicit

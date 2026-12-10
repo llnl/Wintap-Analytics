@@ -1,7 +1,36 @@
 # Wintap Ecosystem Wiki Operation Log
 
+## [2026-12-10] implementation | Source-tree manual catch-up
+
+Integrated the reusable runner into PyUtil with one `uv run --locked
+raw-sensor-catchup` entry point and concise inventory/run/status/verification
+summaries. Detailed evidence stays in external round directories; authenticated
+chains, historical receipt pins, raw retention and no-overwrite remain intact.
+Parent independently verified 131 tool tests (two skipped) and 288 main tests;
+CLI help, Ruff excluding retained long lines and diff checks passed. Updated the
+runbook, editable diagram, canonical tool page and feature acceptance gates.
+PyUtil source commit `d210450`; post-commit clean-HEAD preflight passed locally.
+No AWS/EC2 execution, merge, scheduling or cleanup; human Linux qualification and
+the next actual round remain pending.
+
+## [2026-12-09] documentation | Manual catch-up infographic
+
+Added editable Draw.io four-stage workflow with local/S3 state locations and scan
+map. Explicitly shows repeated historical destination/receipt checks versus new-only
+raw discovery; no runtime or operational-state changes.
+
 Append-only. Format: `## [YYYY-MM-DD] operation | description`
 Query: `grep "^## \[" log.md | tail -10`
+
+## [2026-12-09] implementation | Reusable manual catch-up continuation
+
+Reusable external candidate passed 106 parent tests including two successive synthetic
+rounds without future hardcoded identities/counts. Actual 332-hour bootstrap passed
+candidate read-only receipt/output census; no errors. Separate per-round config/state,
+authenticated persisted manifest chains and task-bound receipt provenance preserve
+new-interval-only raw discovery. No scheduler, cleanup or compactor change. Linux
+setup remains a human acceptance gate. Published 17 bundle objects; all readbacks
+matched. No EC2 run performed.
 
 ## [2026-12-09] review | Concise catch-up retrospective and documentation cleanup
 

@@ -7,7 +7,7 @@ grounded_by:
   - wiki/work/raw-sensor-compaction-revisited/schema-contract.md
   - wiki/work/raw-sensor-compaction-revisited/verification.md
 policy: agent-editable
-last_validated: 2026-12-09
+last_validated: 2026-12-10
 repo_scope: cross-repo
 implementation_area: data-pipeline
 event_domain: cross-domain
@@ -36,6 +36,15 @@ tags: [feature-work, implementation-plan, compaction]
 - [x] V7 isolated-hour and four-worker milestones verified.
 
 ## Active closeout
+
+- [x] Integrate reusable catch-up into the PyUtil source tree with `uv run`, concise
+  GO/NO-GO step summaries and file-based detailed evidence; parent local suites pass.
+  Retain per-round operational state outside Git and all safety checks.
+- [ ] Human Linux qualification and a real source-tree successive round.
+
+- [x] Reusable manual continuation: verify the preceding completed attempt, preserve
+  inherited source facts, and extend only newly closed hours across successive rounds
+  without code/allowlist edits. Same compactor/resources; no scheduling or cleanup.
 
 - [x] Tactical manual continuation launcher: accept a fresh attempt/frozen cutoff,
   reuse exact reviewed v7 inventory, and preserve prior v7 receipts. Human-operated
