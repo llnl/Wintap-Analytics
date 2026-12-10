@@ -58,6 +58,14 @@ previous cutoff. It does not relax certification or authorize deletion. Parent t
 suite: `uv run --locked pytest -q` — **132 passed, two skipped**. No remote
 diagnosis performed; the operator's actual mismatching paths remain unknown.
 
+Follow-up adds a bounded plain-text failure review, grouping unmatched output by
+UTC hour/family/file counts, and up to 24 read-only receipt-owner lookups. The local
+`review` command can summarize old failure JSON without source-pin preflight or S3
+access, so the existing failed workdir remains usable after source updates. At most
+ten hour rows are printed; full evidence is retained. Receipt owner labels are not
+certification. Parent tool suite: **133 passed, two skipped**; Ruff excluding
+retained long lines passed. No remote execution or scope relaxation.
+
 Parent independently ran:
 
 - PyUtil root: `uv run --locked pytest -q` — **288 passed**.

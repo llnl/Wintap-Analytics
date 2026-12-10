@@ -1,5 +1,13 @@
 # Wintap Ecosystem Wiki Operation Log
 
+## [2026-12-10] fix | Short inventory failure review
+
+Added small plain-text failure companions and local `review` for existing JSON.
+Groups unmatched output into at most ten UTC-hour rows with family/file counts;
+new diagnostics include bounded receipt-owner reads, explicitly not certification.
+Parent tool tests: 133 passed, two skipped; lint passed excluding retained long
+lines. Full evidence retained; no remote execution, deletion or safety bypass.
+
 ## [2026-12-10] fix | Actionable catch-up inventory failures
 
 Clarified preparation GO as local-only, retained failed baseline output-check
