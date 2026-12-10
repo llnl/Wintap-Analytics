@@ -51,6 +51,12 @@ bytes matched. The original v6 manifest is immutable and remains usable as evide
 
 ### S3 checkpoint successor
 
+Default-cutoff refinement: `prepare` now defaults to the current UTC hour boundary
+without the previous five-minute buffer; no cutoff option is required. Tests cover
+minutes 0/1/4/5/59, midnight rollover, already-caught-up state and open-hour refusal.
+Source LastModified admission remains unchanged. Parent tool suite: **149 passed,
+two skipped**; Ruff excluding retained long lines passed. No remote state changed.
+
 Implemented default S3-authoritative continuation alongside unchanged explicit
 legacy workdir commands. Immediate checkpoint admission, new-interval-only
 destination/source scope, exclusive round/command claims, portable local cache,

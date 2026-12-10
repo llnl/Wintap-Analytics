@@ -58,6 +58,10 @@ commands continue to use the legacy flow. The existing shared receipt/attempt
 namespace remains unchanged; `checkpoints-v1/` holds new canonical state.
 Preparation combines discovery, claim and new-hour inventory; run/status/verify
 remain manual gates. `history` reads latest only; `audit` explicitly walks history.
+The default `prepare` interval is `[last verified cutoff, floor(current UTC time,
+hour))`, without a five-minute buffer. `--latest-complete` is optional. The current
+open hour remains excluded; source modifications after the frozen cutoff still
+block admission. Explicit earlier cutoffs remain available.
 
 Claims and command guards use conditional S3 creation/update/deletion. They never
 expire; recovery requires `--workers-stopped`, which is a human assertion, not proof

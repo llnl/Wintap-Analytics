@@ -1,5 +1,13 @@
 # Wintap Ecosystem Wiki Operation Log
 
+## [2026-12-10] fix | Default checkpoint cutoff at current UTC hour
+
+Checkpoint `prepare` now defaults to the half-open interval from the latest verified
+cutoff through floor(current UTC time, hour), with no five-minute delay or required
+option. Retained frozen-cutoff source-modification checks and explicit cutoffs.
+Parent tool tests: 149 passed, two skipped; lint passed excluding retained long
+lines. No running-round config or S3 state changed.
+
 ## [2026-12-10] implementation | S3 checkpoint catch-up successor
 
 Implemented immediate-checkpoint/new-hour-only continuation, canonical S3 config
