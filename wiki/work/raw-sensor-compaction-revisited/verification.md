@@ -51,6 +51,16 @@ bytes matched. The original v6 manifest is immutable and remains usable as evide
 
 ### S3 checkpoint successor
 
+Read-only `progress` adds current workflow position, next command and a scaled UTC
+receipt bar (24 hours by default, maximum 96). It reads latest checkpoint/active
+metadata and bounded concurrent receipt GETs, not raw/output trees; no source-pin
+preflight, claim or remote writes. Receipts are advisory metadata, not fresh output
+certification; an operation marker cannot distinguish running from interrupted.
+Tests cover request counts/no LIST/no writes, incomplete preparation, command
+recovery and receipts awaiting checkpoint publication. Parent tool suite:
+**152 passed, two skipped**; Ruff excluding retained long lines passed. No remote
+execution. Receipt body sizes/network still affect runtime.
+
 Default-cutoff refinement: `prepare` now defaults to the current UTC hour boundary
 without the previous five-minute buffer; no cutoff option is required. Tests cover
 minutes 0/1/4/5/59, midnight rollover, already-caught-up state and open-hour refusal.

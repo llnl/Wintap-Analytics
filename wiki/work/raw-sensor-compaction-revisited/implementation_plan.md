@@ -37,6 +37,9 @@ tags: [feature-work, implementation-plan, compaction]
 
 ## Active closeout
 
+- [x] Lightweight read-only `progress` with whereabouts, next action and bounded
+  UTC-hour receipt bar; no output/raw scans or claims.
+
 - [x] Implement S3 checkpoint continuation and exclusive ownership per
   [[wiki/work/raw-sensor-compaction-revisited/checkpoint-design]]. Preserve the
   currently running legacy round; migration occurs only after final verification.

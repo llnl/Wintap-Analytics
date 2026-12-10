@@ -1,5 +1,12 @@
 # Wintap Ecosystem Wiki Operation Log
 
+## [2026-12-10] enhancement | Fast catch-up whereabouts and receipt bar
+
+Added read-only `progress`: verified cutoff, active round/step, next action and
+bounded UTC-hour receipt bar. No raw/output scans, claims or remote writes; receipt
+metadata is advisory, not certification. Parent tests: 152 passed, two skipped;
+lint excluding retained long lines passed. Updated runbook and feature evidence.
+
 ## [2026-12-10] fix | Default checkpoint cutoff at current UTC hour
 
 Checkpoint `prepare` now defaults to the half-open interval from the latest verified
