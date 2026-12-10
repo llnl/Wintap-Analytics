@@ -1,5 +1,13 @@
 # Wintap Ecosystem Wiki Operation Log
 
+## [2026-12-10] enhancement | View-only compacted DuckDB catalog
+
+Added standalone `create-compact-db` to PyUtil: local views over available compacted
+families, absent-family reporting and separate manual publication/reader SQL.
+No credentials embedded, S3 writes or catch-up state changes. Local tool suite:
+163 passed, two skipped; new-module lint passed. Updated canonical tool page and
+feature plan/evidence; remote acceptance remains human-operated.
+
 ## [2026-12-10] fix | Narrow upload boundary tolerance and investigation
 
 New checkpoint rounds freeze five-second per-partition-close admission, preserving

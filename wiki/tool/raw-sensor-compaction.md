@@ -37,6 +37,17 @@ Analytics retains this shared documentation and the feature evidence in
 
 ## Layout, invocation and task boundaries
 
+`uv run --locked create-compact-db` builds a local DuckDB view-only catalog over
+available known top-level compacted families. It skips absent families, refuses
+existing output and empty catalogs, reads stored partition columns without Hive
+inference, and prints manual publication and reader secret/ATTACH commands. No S3
+writes or catch-up claims occur; credentials are not embedded. Live globs expose
+new hours without rebuilding, but do not constitute a certified output snapshot.
+Readers require access to both the catalog and underlying Parquet. Local DuckDB
+2.0 tests verify view-only storage, retained partition values and new-hour discovery;
+remote publication/attachment remains a human-operated gate.
+<!-- GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/compact_db.py; ../Wintap-PyUtil/extras/raw-sensor-compact/tests/test_compact_db.py -->
+
 The default manual CLI now uses S3-authoritative checkpoint state without WORK or
 PREVIOUS variables: `prepare --latest-complete` finds the latest completed checkpoint,
 claims exclusive ownership and inventories new hours; `run`, `status`, `verify`

@@ -51,6 +51,14 @@ bytes matched. The original v6 manifest is immutable and remains usable as evide
 
 ### S3 checkpoint successor
 
+View-only catalog bonus: `create-compact-db` builds a local catalog and prints,
+but does not execute, publication and reader initialization. Local tests verify
+no physical tables/secrets, stored partition values, new-hour discovery through
+read-only attachment, no-overwrite, empty-catalog refusal and CLI guidance.
+`uv run --locked pytest -q`: **163 passed, two skipped**. Ruff for the new module
+and tests excluding long lines passed. No remote build/publication/attachment run;
+these remain human-operated acceptance steps, not implied certification.
+
 Boundary-tolerance refinement: new checkpoint configs freeze a five-second
 per-partition-close allowance. Both pre/post source rechecks preserve that deadline
 and still reject changed identities; old configs are not upgraded. Automatic

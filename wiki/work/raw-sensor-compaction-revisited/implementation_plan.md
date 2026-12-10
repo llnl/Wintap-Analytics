@@ -37,6 +37,9 @@ tags: [feature-work, implementation-plan, compaction]
 
 ## Active closeout
 
+- [x] Standalone `create-compact-db` local view-only catalog builder, manual
+  publication/reader commands and local tests; remote reader gate remains manual.
+
 - [x] Freeze narrow five-second boundary allowance for new checkpoint rounds;
   bounded automatic upload timing/version investigation and concise findings.
 
