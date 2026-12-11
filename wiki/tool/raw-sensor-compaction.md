@@ -37,6 +37,15 @@ Analytics retains this shared documentation and the feature evidence in
 
 ## Layout, invocation and task boundaries
 
+Default checkpoint state is durable dataset-local `compaction-state/`, beside
+`compacted/`; disposable progress results use `compaction-tmp/`. Never clean the
+durable prefix. Explicit `relocate-state --workers-stopped` moves legacy state,
+optionally recovering retained versions for a supplied UTC deletion window, without
+restoring claims or modifying telemetry. Historical bytes/digests are preserved;
+old logical references resolve to the new location. New rounds use the new scope.
+Remote recovery remains a separate human-operated gate.
+<!-- GROUND_TRUTH: ../Wintap-PyUtil/extras/raw-sensor-compact/src/raw_sensor_compact/catchup/checkpoints.py §StateClient; §relocate_state; §main -->
+
 `uv run --locked create-compact-db` builds a local DuckDB view-only catalog over
 available known top-level compacted families. It skips absent families, refuses
 existing output and empty catalogs, enables Hive file pruning on VARCHAR

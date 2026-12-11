@@ -51,6 +51,17 @@ bytes matched. The original v6 manifest is immutable and remains usable as evide
 
 ### S3 checkpoint successor
 
+December 11 durable-state refinement: default state is dataset-local
+`compaction-state/`; disposable results use `compaction-tmp/`. Explicit relocation
+copies legacy state bytes, validates latest bindings and excludes claims, including
+claims deleted during the selected recovery window. Tests cover intact/deleted
+state, explicit-window requirement, no-overwrite conflicts, idempotent reruns,
+pointer-last publication, old-path redirection and a verified new-only successor.
+No remote recovery or telemetry mutation was executed during implementation.
+Commands: `uv run --locked pytest -q` — **170 passed, two skipped**;
+`uv run --locked ruff check src/raw_sensor_compact/catchup tests/catchup --ignore E501`
+and both repository diff checks passed.
+
 View-only catalog bonus: `create-compact-db` builds a local catalog and prints,
 but does not execute, publication and reader initialization. Local tests verify
 no physical tables/secrets, matching stored/path partition values, new-hour discovery through

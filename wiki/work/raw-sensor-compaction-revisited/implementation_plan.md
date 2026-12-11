@@ -37,6 +37,10 @@ tags: [feature-work, implementation-plan, compaction]
 
 ## Active closeout
 
+- [x] Move default durable state beside compacted data; dataset-local disposable
+  results, explicit version-window relocation excluding claims and compatibility
+  for preserved historical documents. Remote relocation remains a manual gate.
+
 - [x] Standalone `create-compact-db` local view-only catalog builder, manual
   publication/reader commands and local tests; remote reader gate remains manual.
 - [x] Enable Hive partition pruning with contract-compatible VARCHAR partition

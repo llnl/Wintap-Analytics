@@ -53,6 +53,24 @@ are stopped. The new namespace must coexist with legacy attempts/receipts.
 
 ## Implemented protocol and limits
 
+### Dataset-local durable state (December 11 refinement)
+
+Canonical state now lives at `acme/acme5/20261125/compaction-state/`, a sibling of
+`raw_sensor/` and `compacted/`. It retains receipts, inventories, batch evidence,
+checkpoints, configs, diagnostics and summaries. Disposable new-round progress
+results use `acme/acme5/20261125/compaction-tmp/`; local cache/spill stays local.
+The bucket-level temporary prefix is no longer a write target for default rounds.
+
+Explicit `relocate-state --workers-stopped` copies intact legacy state or retained
+versions hidden by delete markers within a human-supplied UTC window. It excludes
+claims, validates latest checkpoint/config/verification bindings, preserves exact
+bytes and publishes the pointer last. Partial identical copies are restartable;
+conflicts stop, missing versions stop, telemetry is neither scanned nor modified.
+Historical scopes/digests remain unchanged; a scoped S3 adapter resolves old logical
+state references to their durable physical location. New rounds use the new scope.
+No automatic fallback, takeover, restore or cleanup occurs. Old launchers must not
+overlap the updated workflow; remote relocation/qualification remains human-operated.
+
 Without `--workdir`, the CLI selects the checkpoint workflow. Explicit-workdir
 commands continue to use the legacy flow. The existing shared receipt/attempt
 namespace remains unchanged; `checkpoints-v1/` holds new canonical state.

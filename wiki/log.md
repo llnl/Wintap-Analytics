@@ -1,5 +1,15 @@
 # Wintap Ecosystem Wiki Operation Log
 
+## [2026-12-11] fix | Dataset-local persistent compaction state
+
+Confirmed human cleanup of the bucket-level temporary prefix hid canonical state.
+Implemented durable dataset-local state and separate disposable results, explicit
+version-window relocation excluding claims, exact historical-byte compatibility
+and pointer-last restartable publication. Telemetry is assumed retained per human
+direction; no remote recovery or data mutation performed. Updated plan/design,
+runbook and canonical tool semantics; remote execution remains human-operated.
+Tool suite: 170 passed, two skipped; catch-up lint and diff checks passed.
+
 ## [2026-12-10] refinement | Catalog Hive pruning and instance roles
 
 Enabled Hive partition discovery with explicit VARCHAR day/hour types in the
