@@ -75,6 +75,23 @@ The locked Stage 0 contract:
    future in-memory cache.
 
 ## Options Considered
+### Current implementation clarification — 2026-11-29
+
+<!-- REVIEW NEEDED: shared live-fallback guard clarification is Linux-tested; native Windows acceptance remains open. -->
+
+`GetPidHash` preserves historical exit evidence, snapshot/durable and recently-pruned
+lifetime lookup precedence before consulting a live process. Its final best-effort
+live fallback now requires start UTC FILETIME <= reference UTC FILETIME; missing or
+later live birth remains unresolved. Equality is accepted with no added tolerance.
+This prevents attributing an earlier observation to a reused PID's current instance;
+it does not prove durable lifecycle publication or complete event delivery. Existing
+terminal fallback can still carry a real hash with `Unknown` name, so downstream
+unknown-name and unknown-identity rates must be counted separately. Linux native
+boundary/historical-reuse tests pass; Windows native acceptance is still separate.
+<!-- GROUND_TRUTH: ../wintap/wintap/core/infrastructure/ProcessResolver.cs §GetPidHash; ../wintap/wintap/core/infrastructure/EventOwnerSelection.cs §ApplyFallback; ../wintap/tests/Lintap.Tests/LiveFallbackCompatibilityTests.cs -->
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/alpha-candidate-return]].
+
+### Original alternatives
 - **PidHash ownership — sensor-owned vs core-owned.** Sensor-owned was rejected:
   the two-team model makes consistent per-sensor hashing error-prone, and
   producers already derive it from inconsistent timestamps (assessment AA-009).

@@ -1,10 +1,89 @@
 # Recent Host Activity dashboard
 
-Standalone, manually refreshed Streamlit view of S3 `raw_sensor` object metadata
-and, optionally, raw Parquet row counts. The default metadata view reads object
-keys and sizes only; it does not open Parquet contents. The optional row-count
-view uses an in-memory DuckDB connection. Neither mode requires DBT, a
-materialized database, or another Analytics app.
+Standalone, manually refreshed Streamlit views over S3 `raw_sensor` data. The
+default metadata view reads object keys and sizes only; it does not open Parquet
+contents. Optional row-count and host-inventory views read Parquet through an
+in-memory DuckDB connection. None requires DBT, a materialized database, or
+another Analytics app.
+
+The **Host inventory** view shows the latest sampled `raw_host` record per
+hostname. For the selected UTC range it reads the first and last N `hourPK`
+partitions (N defaults to 5 and can be set from 1 to 10), then groups hosts by
+OS/OS version, reported Wintap version, and ETL version. The reported Wintap
+version is not a verified build or source-tag identity: the sensor's assembly
+version is frozen across the 7.0 line. See
+`wiki/todo/sensor-data-schema-versioning.md`. It is a quick point-in-time-ish
+version overview, not a complete inventory of the range. Selecting one host shows a
+concise subset of hardware metadata and startup-capability status; the full
+receipt and detailed feature/configuration values are not displayed. Inventory
+reads are capped at 10,000 source files and fail without showing partial results
+if the cap is exceeded.
+
+**Telemetry Explorer** has two explicit stages. First, choose an exact UTC start
+and end (defaults to the preceding 30 minutes), optional hostnames, and create a
+local snapshot. Discovery lists only intersecting `raw_process` `hourPK`
+partitions (bounded to 10,000 hours and 10,000 objects); DuckDB then filters rows
+to the exact time interval and hostname substring matches and writes a temporary local
+Zstandard Parquet file. Each selected hostname is treated as a case-insensitive
+substring match (implicit wildcards before and after it); an empty host selection
+snapshots all hosts with a warning. A snapshot-build timeout slider ranges from 30 to 600 seconds (default
+300) and applies to DuckDB's source-filter-and-Parquet materialization query.
+Second, PID, process name, and Args/command line filters run against that local
+file without further S3 reads. User name is selected from distinct values in the
+local snapshot; selection matches case-insensitively. Text filters accept
+case-insensitive `*`/`?` glob syntax; a plain decimal PID is exact. Results are
+grouped by hostname/process name with physical matching-row counts. Select one
+or more summary rows to load their raw rows together; requests fail closed above
+20 selected groups or 2,000 total detail rows. Args/command line is visible by
+default. Loaded rows can be viewed raw or transposed for side-by-side comparison:
+each detail field is a row and each distinct hostname/PID/process identity is a
+column. Repeated event values are combined as distinct values with an event
+count. The transposed view is limited to six processes (useful for small
+comparisons); raw rows remain available for larger results. Transposition is an
+in-memory transformation of the already loaded detail rows.
+Snapshots fail closed above 2,000,000 rows and report listing/copy/query timings
+and local file size for performance comparisons. The local snapshot overview
+shows nonblank host count, distinct host/PID/process-name identities when those
+fields are available, raw event count, event-time bounds, and event volume over
+an adaptive UTC timeline capped at 96 buckets (including empty buckets). When
+present, ActivityType counts provide a compact breakdown of the snapshot.
+Snapshot host selection is bound to URL query parameters. **Clear local
+snapshot** removes the app-created temporary directory. The snapshot is
+session-local, not a durable export or completeness assertion.
+
+With a non-empty local snapshot, **Launch DuckDB UI** opens DuckDB's local UI
+with the snapshot available as the `raw_process_snapshot` view. The app keeps
+the in-memory DuckDB connection alive while the UI is in use; use **Stop DuckDB
+UI** or clear/replace the snapshot to stop it. First launch may download the
+DuckDB UI extension and open a browser. The UI listens on localhost by default
+and is a full SQL interface to the local connection, so only launch it in a
+trusted local environment.
+
+The same view includes a full outer join table of EC2 instances and sampled
+sensor hosts after the existing OS/version summary. It includes running and
+stopped instances, shows **Matched**, **EC2 only**, **Sensor only**, and
+**Ambiguous** states, and uses exact normalized hostname aliases before a
+short-hostname fallback. EC2-only rows are possible instrumentation/reporting
+gaps, not proof of a sensor failure. Sensor-only rows may be stale or outside
+the EC2 account/region. EC2 listing uses the configured `AWS_PROFILE` and
+`AWS_REGION`/`AWS_DEFAULT_REGION`; without an explicit region, boto3's normal
+profile/config default is used. The table includes the resolved EC2 region.
+The table leads with status, sensor event UTC, and EC2 state, followed by
+`Hostname`, `EC2 Name`, and `Sensor Name`; alternate name columns are blank when
+their normalized value is equivalent to the primary hostname. AWS region and
+instance ID are last.
+
+For an instance whose `raw_sensor/` data is intentionally stored outside the
+configured dataset prefix, set the EC2 tag `WintapDataPrefix` to the **relative
+prefix within the same configured S3 bucket** (no `s3://`, bucket name, leading
+slash, or a `raw_sensor/` suffix; a trailing slash is accepted). The app appends `/raw_sensor/` and reads the same
+sampled hours beneath that prefix. The tag cannot select another bucket or an
+arbitrary URI. Leave it absent for the normal configured dataset. All roots
+share a 10,000-file fail-closed limit, with a separate bound on distinct roots
+and EC2 instance count. Results show
+whether each sensor row came from the configured dataset or an EC2 prefix
+override. An explicit prefix narrows matching to EC2 instances using that same
+resolved data root.
 
 Activity is always **Live diagnostic — uncoordinated**. Reads can overlap
 compaction/entity publication and observe partial, duplicated or mixed-generation
@@ -44,9 +123,14 @@ first launch if it is not already available.
 
 ## Advisory Status, Runs and Partitions
 
-Navigation also exposes a manually refreshed local producer export. Status reads
-need no dataset/AWS configuration, SDK calls, DuckDB connection or coordinator lock.
-Configure all three deployment values before using **Refresh advisory status**:
+Navigation also exposes optional **Status** and **Runs** views for bounded advisory
+information exported by the raw-sensor compaction coordinator. These views are for
+deployments that run coordinated compaction; they are not general host/process
+status pages. If the current environment does not run compaction, no status export
+is needed and refreshing reports that coordinator activity is not configured here.
+When using the export, reads need no dataset/AWS configuration, SDK calls, DuckDB
+connection or coordinator lock. Configure all three deployment values before using
+**Refresh advisory status**:
 
 ```bash
 export WINTAP_STATUS_EXPORT=/absolute/path/to/coordinator-state/status.json
@@ -65,7 +149,9 @@ producer normally publishes the export with mode `0600`.
 - Supported producer contract: `wintappy.coordination.service.status_page` v1,
   at most 1 MiB and 100 records per kind. Only allowlisted summaries are rendered;
   binding roots, authority payloads and free-form block diagnostics are withheld.
-- Missing/unpinned/unreadable/malformed exports and wrong identities/versions show
+- If `WINTAP_STATUS_EXPORT` is unset, refresh reports **not configured**; this is
+  expected where coordinated compaction is not deployed. A configured but
+  unpinned/unreadable/malformed export or wrong identity/version shows
   **unavailable**, never `OPEN` or zero activity. Observation and retrieval times
   are distinct. An observation over 180 seconds old is visibly stale; age is only
   presentation, never process-death or recovery evidence.
@@ -73,9 +159,9 @@ producer normally publishes the export with mode `0600`.
   sequence; same-second changes and whole-session restarts cannot prove freshness.
   Changed deployment pins/path clear cached summaries. Navigation uses the cache
   and never polls automatically or fetches subsequent ledger pages.
-- **Status** shows reported mode/cursor/owner and reserved/queued counts. Reserved
+- **Status** shows compaction-coordinator-reported mode/cursor/owner and reserved/queued counts. Reserved
   is not grant delivered. Process-lock observation, progress and delivery are unavailable.
-- **Runs** shows bounded raw-run intent markers, sorted by intent time and run ID.
+- **Runs** shows bounded raw-sensor compaction-run intent markers, sorted by intent time and run ID; it is not general host-process/job history.
   Actual launch/finish and completion certificates are unavailable. `COMPLETED` is
   reported disposition only; maintenance `FINISHED` does not authorize reopening.
   Continuations mean incomplete history, not a seven-day or latest-run selection.
@@ -88,6 +174,35 @@ producer normally publishes the export with mode `0600`.
   and observed-hour counts. The view performs bounded S3 `ListObjectsV2`
   prefix/delimiter requests only; it does not read Parquet or claim migration
   completeness. A Live diagnostic warning remains visible.
+- **Host inventory** reads `raw_host` Parquet rows on explicit refresh, samples
+  the first and last N UTC `hourPK` partitions intersecting the selected range,
+  chooses the latest sampled `EventTime` per nonblank hostname (breaking
+  timestamp ties with `ReceiveTime`), and groups by OS, OS version, Wintap
+  version, and ETL version. N defaults to 5 and is configurable from 1 to 10.
+  Its concise per-host view includes architecture, processor count, latest host
+  event time, and a selected subset of runtime receipt platform/schema/phase and
+  per-sensor status/tier. It does not render arbitrary receipt feature values,
+  settings, capture IDs, kernel/OS release details, or history. Legacy or
+  malformed/missing receipts are labeled unavailable. S3 listing is confined to
+  the sampled `dayPK/hourPK` prefixes, uses parallel requests, and has a
+   10,000-file fail-closed cap.
+- **Telemetry Explorer** first creates a temporary local Parquet snapshot from
+  `raw_process` objects in all UTC `dayPK/hourPK` partitions intersecting the
+  chosen exact start/end interval. The full hour objects are discovered, but
+  DuckDB clips rows to `[start,end)` and filters case-insensitive hostname
+  substring matches during the copy.
+  Thus a 15–30 minute selection can span one or two `hourPK` partitions without
+  scanning the rest of the timeline. Optional filters are subsequently applied
+  to the local snapshot and do not re-read S3. Empty host selection snapshots
+  all hosts with a warning. Text/glob comparisons are case-insensitive; decimal
+  PID input is exact.
+  Results group physical raw rows by hostname/process name (unknown names are
+  retained under `(unknown)`), with a 20,000-group summary cap and a separate
+  2,000-row-per-group fail-closed detail cap. URL-bound host selection persists
+  across reloads when the URL is retained. Args/command line is displayed in
+  raw details. The snapshot is temporary and session-local; **Clear local
+  snapshot** removes it. S3 access occurs only during explicit snapshot creation
+  or refresh.
 
 Advisory status is never permission to read, complete, delete, repair or reopen.
 Its pins identify only the status source; Activity keeps its separately configured
@@ -105,11 +220,13 @@ live jobs and optional coordinated refresh are not yet implemented or qualified.
   All-family (or one-family) metadata mode groups per-host file counts and S3
   object sizes over time and shows a per-host summary. Both metrics have their
   own collect-time chart. It does not read Parquet data.
-- Filenames use `hostname+event_type+FILETIME.parquet`; the Win32 FILETIME in
-  the filename is treated as collect time, not S3 upload/`LastModified` time.
-  The same capture time determines `dayPK`/`hourPK`, and the filename timestamp
-  is filtered to the exact rolling 12-hour interval. Malformed filenames are
-  counted and reported but excluded from host/time totals.
+- Filenames normally use `hostname+event_type+timestamp.parquet`; the timestamp
+  is treated as collect time, not S3 upload/`LastModified` time. Other families
+  use Win32 FILETIME. Pidstat uses Unix epoch seconds and may append
+  `-<current-epoch>-<pid>` after the leading window-start epoch on filename
+  collisions. The capture time determines `dayPK`/`hourPK`, and the filename
+  timestamp is filtered to the exact rolling 12-hour interval. Malformed
+  filenames are counted and reported but excluded from host/time totals.
 - **Raw Parquet rows** remains available as a separate, slower query mode. It
   requires selecting one family, inspects schemas, and applies row-level event
   time filtering. It reports physical source-row counts, not logical-event totals.
@@ -139,7 +256,10 @@ live jobs and optional coordinated refresh are not yet implemented or qualified.
   `FirstSeen`/`LastSeen` FILETIME, and connection increments prefer
   `FirstSeenMs`/`LastSeenMs` FILETIME. Native timestamps and ISO strings are
   normalized to UTC-naive values; unknown numeric encodings are not guessed.
-  The selected snapshot shows its timestamp fields and encoding priority.
+  For `pidstat`, numeric timestamps are detected per row by scale: Unix epoch
+  seconds or Win32 FILETIME (including numeric strings); ISO strings and native
+  timestamps remain supported. The selected snapshot shows its timestamp fields
+  and encoding priority.
   `Computer` is accepted as a hostname alias alongside `Hostname`/
   `ComputerName`. Unsupported families are listed with a reason.
 - The initial bucket is five minutes. It widens to bound host/bucket chart
@@ -187,8 +307,13 @@ object size and does not establish that Parquet content is valid or complete.
 
 ```bash
 cd streamlit/projects/HostActivity
-uv run python -m unittest discover -s . -p 'test_*.py' -v
+uv run --locked --offline --no-sync python -m unittest discover -s tests -t . -p 'test_*.py' -v
 ```
+
+The first-cut [test inventory](tests/README.md) classifies the 59 existing cases
+under `tests/contract/`; mixed UI controls are retained until a later split.
+The project-root `discover -s .` command still works. These synthetic regressions
+are separate from validation against newly captured sensor datasets.
 
 Tests create temporary local Parquet fixtures and use mocked file-discovery and
 S3 metadata results. They do not access AWS or require a live S3 profile. A

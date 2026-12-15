@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import duckdb
 import file_metadata
+import host_inventory
 import queries
 import s3_source
 
@@ -65,6 +66,25 @@ class FakeConnection:
 
     def fetchall(self):
         return self.rows
+
+
+class FakeHostInventoryClient:
+    def __init__(self, *, files=None, invalid_object=False):
+        self.files = files or {}
+        self.closed = False
+        self.requests = []
+        self.invalid_object = invalid_object
+
+    def list_objects_v2(self, **request):
+        self.requests.append(request)
+        prefix = request["Prefix"]
+        keys = self.files.get(prefix, ())
+        if self.invalid_object:
+            keys = ("root/raw_sensor/raw_host/dayPK=20261125/hourPK=01/outside.parquet",)
+        return {"Contents": [{"Key": key, "Size": 10} for key in keys]}
+
+    def close(self):
+        self.closed = True
 
 
 class SourceConfigurationTests(unittest.TestCase):
@@ -296,6 +316,299 @@ class FakeS3MetadataClient:
         }
 
 
+class PidstatFilenameTests(unittest.TestCase):
+    def test_pidstat_epoch_filenames_and_collision_suffix_use_window_start(self):
+        base_epoch = int(START.timestamp())
+        objects = (
+            s3_source.S3ObjectMetadata(
+                f"raw_sensor/pidstat/dayPK=20261110/hourPK=00/alpha+pidstat+{base_epoch + 300}.parquet",
+                "pidstat",
+                1024,
+            ),
+            s3_source.S3ObjectMetadata(
+                f"raw_sensor/pidstat/dayPK=20261110/hourPK=00/alpha+pidstat+{base_epoch + 600}-{base_epoch + 605}-12345.parquet",
+                "pidstat",
+                2048,
+            ),
+        )
+
+        result = file_metadata.aggregate_file_metadata(objects, START, END)
+
+        self.assertEqual(result.listed_files, 2)
+        self.assertEqual(result.files_in_window, 2)
+        self.assertEqual(result.unparsed_files, 0)
+        self.assertEqual(result.host_summary[0]["file_count"], 2)
+        self.assertEqual(result.host_summary[0]["latest_collect"], START + dt.timedelta(minutes=10))
+        self.assertEqual(sum(point["size_bytes"] for point in result.points), 3072)
+
+
+class HostInventoryTests(unittest.TestCase):
+    def test_instance_prefix_is_relative_and_stays_in_configured_bucket(self):
+        settings = types.SimpleNamespace(raw_sensor_root="s3://configured-bucket/base/raw_sensor")
+        self.assertEqual(
+            host_inventory.raw_sensor_root_for_prefix(settings, "exceptions/bastion"),
+            "s3://configured-bucket/exceptions/bastion/raw_sensor",
+        )
+        self.assertEqual(
+            host_inventory.raw_sensor_root_for_prefix(settings, "exceptions/bastion/"),
+            "s3://configured-bucket/exceptions/bastion/raw_sensor",
+        )
+        self.assertEqual(
+            host_inventory.raw_sensor_root_for_prefix(settings, None),
+            "s3://configured-bucket/base/raw_sensor",
+        )
+        for invalid in (
+            "s3://other-bucket/prefix",
+            "/absolute/prefix",
+            "../escape",
+            "valid/../escape",
+            "prefix/*",
+            "prefix?query",
+            "prefix\\escape",
+            "prefix/raw_sensor/",
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                host_inventory.raw_sensor_root_for_prefix(settings, invalid)
+
+    def test_ec2_reader_includes_all_states_and_resolves_tagged_prefix(self):
+        settings = types.SimpleNamespace(
+            profile="acme", region="us-west-2",
+            raw_sensor_root="s3://configured-bucket/base/raw_sensor",
+        )
+
+        class Paginator:
+            def paginate(self):
+                return ({"Reservations": [{"Instances": [
+                    {
+                        "InstanceId": "i-running", "State": {"Name": "running"},
+                        "Tags": [{"Key": "Name", "Value": "synthetic-bastion"},
+                                 {"Key": "WintapDataPrefix", "Value": "exceptions/bastion"}],
+                    },
+                    {
+                        "InstanceId": "i-stopped", "State": {"Name": "stopped"},
+                        "Tags": [{"Key": "Name", "Value": "synthetic-old"}],
+                    },
+                ]}]} ,)
+
+        class Client:
+            def get_paginator(self, operation):
+                self.operation = operation
+                return Paginator()
+
+        instances = host_inventory.load_ec2_instances(Client(), settings)
+        self.assertEqual([row["State"] for row in instances], ["running", "stopped"])
+        self.assertEqual(instances[0]["DataPrefix"], "exceptions/bastion")
+        self.assertEqual(instances[0]["RawSensorRoot"], "s3://configured-bucket/exceptions/bastion/raw_sensor")
+        self.assertEqual(instances[1]["RawSensorRoot"], settings.raw_sensor_root)
+
+    def test_ec2_and_sensor_full_outer_join_keeps_unmatched_and_marks_ambiguity(self):
+        instances = (
+            {"InstanceId": "i-match", "Name": "host-a", "State": "running", "RawSensorRoot": "s3://bucket/a"},
+            {"InstanceId": "i-ec2-only", "Name": "host-b", "State": "stopped", "RawSensorRoot": "s3://bucket/a"},
+            {"InstanceId": "i-collision", "Name": "host-c", "State": "running", "RawSensorRoot": "s3://bucket/a"},
+            {"InstanceId": "i-collision-2", "Name": "other", "PrivateDnsName": "host-c", "State": "running", "RawSensorRoot": "s3://bucket/a"},
+        )
+        hosts = (
+            {"Hostname": "HOST-A.", "SensorDataRoot": "s3://bucket/a", "OS": "Linux"},
+            {"Hostname": "sensor-only", "SensorDataRoot": "s3://bucket/a", "OS": "Linux"},
+            {"Hostname": "host-c", "SensorDataRoot": "s3://bucket/a", "OS": "Windows"},
+        )
+        joined = host_inventory.full_outer_join_hosts(instances, hosts)
+        statuses = [row["Status"] for row in joined]
+        self.assertEqual(statuses.count("Matched"), 1)
+        self.assertEqual(statuses.count("EC2 only"), 1)
+        self.assertEqual(statuses.count("Sensor only"), 1)
+        self.assertEqual(statuses.count("Ambiguous"), 2)
+        exact = next(row for row in joined if row["Status"] == "Matched")
+        self.assertEqual(exact["Match"], "Exact")
+        self.assertEqual(exact["Instance ID"], "i-match")
+        self.assertEqual(
+            list(exact),
+            [
+                "Status", "Sensor event UTC", "EC2 state", "Hostname", "EC2 Name", "Sensor Name",
+                "OS", "OS version", "Reported Wintap version", "ETL version", "Sensor data source",
+                "Sensor prefix source", "Sensor data prefix", "Match", "AWS region", "Instance ID",
+            ],
+        )
+        self.assertEqual(len(joined), len(instances) + len(hosts) - 2)
+
+    def test_join_displays_only_hostname_aliases_that_differ_from_primary(self):
+        row = host_inventory.full_outer_join_hosts(
+            ({"InstanceId": "i-one", "Name": "same", "PrivateDnsName": "same", "State": "running"},),
+            ({"Hostname": "same"},),
+        )[0]
+        self.assertEqual(row["Hostname"], "same")
+        self.assertEqual(row["EC2 Name"], "")
+        self.assertEqual(row["Sensor Name"], "")
+        differing = host_inventory.full_outer_join_hosts(
+            ({"InstanceId": "i-two", "Name": "ec2-alias", "PrivateDnsName": "sensor-primary"},),
+            ({"Hostname": "sensor-primary"},),
+        )[0]
+        self.assertEqual(differing["Hostname"], "sensor-primary")
+        self.assertEqual(differing["EC2 Name"], "ec2-alias")
+        self.assertEqual(differing["Sensor Name"], "")
+
+    def test_join_prefers_exact_match_and_uses_short_hostname_only_as_fallback(self):
+        instances = (
+            {"InstanceId": "i-exact", "Name": "worker.example", "State": "running"},
+            {"InstanceId": "i-short", "Name": "different", "PrivateDnsName": "worker", "State": "running"},
+        )
+        hosts = ({"Hostname": "worker.example"}, {"Hostname": "unmatched.example"})
+        joined = host_inventory.full_outer_join_hosts(instances, hosts)
+        matched = [row for row in joined if row["Status"] == "Matched"]
+        self.assertEqual(len(matched), 1)
+        self.assertEqual(matched[0]["Instance ID"], "i-exact")
+        self.assertEqual(matched[0]["Match"], "Exact")
+        self.assertEqual(sum(row["Status"] == "EC2 only" for row in joined), 1)
+        self.assertEqual(sum(row["Status"] == "Sensor only" for row in joined), 1)
+
+    def test_join_does_not_match_sensor_rows_across_different_data_prefixes(self):
+        joined = host_inventory.full_outer_join_hosts(
+            ({"InstanceId": "i-main", "Name": "same-name", "RawSensorRoot": "s3://bucket/main"},
+             {"InstanceId": "i-exception", "Name": "same-name", "RawSensorRoot": "s3://bucket/exception"}),
+            ({"Hostname": "same-name", "SensorDataRoot": "s3://bucket/exception"},),
+        )
+        self.assertEqual(len(joined), 2)
+        matched = [row for row in joined if row["Status"] == "Matched"]
+        unmatched = [row for row in joined if row["Status"] == "EC2 only"]
+        self.assertEqual(matched[0]["Instance ID"], "i-exception")
+        self.assertEqual(unmatched[0]["Instance ID"], "i-main")
+
+    def test_edge_hour_sampling_is_inclusive_bounded_and_deduplicated(self):
+        start = dt.datetime(2026, 11, 10, 0, 35, tzinfo=UTC)
+        end = dt.datetime(2026, 11, 10, 12, 1, tzinfo=UTC)
+        sampled = host_inventory._sampled_hours(start, end, 3)
+        self.assertEqual(
+            sampled,
+            tuple(dt.datetime(2026, 11, 10, hour, tzinfo=UTC) for hour in (0, 1, 2, 10, 11, 12)),
+        )
+        self.assertEqual(
+            host_inventory._sampled_hours(start, start + dt.timedelta(hours=2), 5),
+            tuple(dt.datetime(2026, 11, 10, hour, tzinfo=UTC) for hour in (0, 1, 2)),
+        )
+        with self.assertRaisesRegex(ValueError, "between 1 and 10"):
+            host_inventory._sampled_hours(start, end, 11)
+
+    def test_inventory_lists_only_first_and_last_sampled_hour_prefixes(self):
+        settings = types.SimpleNamespace(raw_sensor_root="s3://example-bucket/root/raw_sensor")
+        client = FakeHostInventoryClient()
+        paths = host_inventory.discover_host_inventory_files(
+            client,
+            settings,
+            dt.datetime(2026, 11, 25, 20, tzinfo=UTC),
+            dt.datetime(2026, 11, 26, 4, tzinfo=UTC),
+            sample_hours=2,
+        )
+        self.assertEqual(paths, ())
+        self.assertEqual(
+            {request["Prefix"] for request in client.requests},
+            {
+                "root/raw_sensor/raw_host/dayPK=20261125/hourPK=20/",
+                "root/raw_sensor/raw_host/dayPK=20261125/hourPK=21/",
+                "root/raw_sensor/raw_host/dayPK=20261126/hourPK=02/",
+                "root/raw_sensor/raw_host/dayPK=20261126/hourPK=03/",
+            },
+        )
+
+    def test_latest_host_row_uses_event_time_and_receive_time_tiebreaker(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "raw_host.parquet"
+            fixture = duckdb.connect()
+            try:
+                copy_values(
+                    fixture,
+                    path,
+                    "SELECT * FROM (VALUES "
+                    "('synthetic-a', 100::BIGINT, 1::BIGINT, 'Linux', '1', 'x64', '2.0', '3.0', 4, '{\"platform\":\"linux\"}'), "
+                    "('synthetic-a', 200::BIGINT, 1::BIGINT, 'Linux', '2', 'x64', '2.1', '3.1', 8, '{\"platform\":\"linux\"}'), "
+                    "('synthetic-a', 200::BIGINT, 2::BIGINT, 'Linux', '3', 'arm64', '2.2', '3.2', 16, '{\"platform\":\"linux\"}'), "
+                    "('synthetic-b', 150::BIGINT, 1::BIGINT, 'Windows', '10', 'x64', '1.0', '1.0', 2, NULL)"
+                    ") AS rows(Hostname, EventTime, ReceiveTime, OS, OSVersion, Arch, WintapVersion, ETLVersion, ProcessorCount, RuntimeCapabilitiesJson)",
+                )
+            finally:
+                fixture.close()
+            con = duckdb.connect()
+            try:
+                latest = host_inventory.load_latest_hosts(con, (str(path),))
+            finally:
+                con.close()
+        self.assertEqual([row["Hostname"] for row in latest], ["synthetic-a", "synthetic-b"])
+        self.assertEqual(latest[0]["OSVersion"], "3")
+        self.assertEqual(latest[0]["WintapVersion"], "2.2")
+        self.assertEqual(latest[1]["RuntimeCapabilitiesJson"], None)
+
+    def test_inventory_file_listing_is_bounded_and_rejects_out_of_scope_paths(self):
+        settings = types.SimpleNamespace(raw_sensor_root="s3://example-bucket/root/raw_sensor")
+        client = FakeHostInventoryClient(
+            files={
+                "root/raw_sensor/raw_host/dayPK=20261125/hourPK=00/": [
+                    "root/raw_sensor/raw_host/dayPK=20261125/hourPK=00/a.parquet"
+                ]
+            }
+        )
+        self.assertEqual(
+            host_inventory.discover_host_inventory_files(
+                client, settings,
+                dt.datetime(2026, 11, 25, 0, tzinfo=UTC),
+                dt.datetime(2026, 11, 25, 1, tzinfo=UTC),
+            ),
+            ("s3://example-bucket/root/raw_sensor/raw_host/dayPK=20261125/hourPK=00/a.parquet",),
+        )
+        self.assertTrue(client.closed is False)  # caller owns the S3 client's lifecycle
+        self.assertEqual(len(client.requests), 1)
+        self.assertEqual(client.requests[0]["Prefix"], "root/raw_sensor/raw_host/dayPK=20261125/hourPK=00/")
+        with self.assertRaisesRegex(ValueError, "limit exceeded"):
+            host_inventory.discover_host_inventory_files(
+                FakeHostInventoryClient(
+                    files={
+                        "root/raw_sensor/raw_host/dayPK=20261125/hourPK=00/": [
+                            "root/raw_sensor/raw_host/dayPK=20261125/hourPK=00/1.parquet",
+                            "root/raw_sensor/raw_host/dayPK=20261125/hourPK=00/2.parquet",
+                            "root/raw_sensor/raw_host/dayPK=20261125/hourPK=00/3.parquet",
+                        ]
+                    }
+                ), settings,
+                dt.datetime(2026, 11, 25, 0, tzinfo=UTC),
+                dt.datetime(2026, 11, 25, 1, tzinfo=UTC),
+                max_files=2,
+            )
+        with self.assertRaisesRegex(RuntimeError, "outside its selected hour"):
+            host_inventory.discover_host_inventory_files(
+                FakeHostInventoryClient(invalid_object=True), settings,
+                dt.datetime(2026, 11, 25, 0, tzinfo=UTC),
+                dt.datetime(2026, 11, 25, 1, tzinfo=UTC),
+            )
+
+    def test_receipt_summary_is_concise_and_handles_missing_or_invalid_json(self):
+        summary = host_inventory.summarize_runtime_receipt(
+            '{"schemaVersion":1,"platform":"linux","architecture":"x64",'
+            '"applicationVersion":"1.2","instrumentation":"linux-startup-v1",'
+            '"phase":"complete","captureRunId":"do-not-display",'
+            '"sensors":{"Clone":{"status":"running","tier":"core","features":{"secret":"omit"}},'
+            '"Network":{"status":"failed"}}}'
+        )
+        self.assertEqual(summary["sensor_status_counts"], {"running": 1, "failed": 1})
+        self.assertEqual(summary["sensors"], ("Clone: running / core", "Network: failed"))
+        self.assertNotIn("captureRunId", summary)
+        self.assertNotIn("features", summary)
+        self.assertFalse(host_inventory.summarize_runtime_receipt(None)["available"])
+        self.assertEqual(
+            host_inventory.summarize_runtime_receipt("not json")["reason"],
+            "Receipt is not valid JSON",
+        )
+
+    def test_host_event_time_formats_unix_seconds_as_utc(self):
+        expected = "2026-11-10T00:00:00Z"
+        self.assertEqual(
+            host_inventory.format_host_event_time(int(START.timestamp())),
+            expected,
+        )
+        self.assertEqual(host_inventory.format_host_event_time(None), "(unknown)")
+        receipt = host_inventory.summarize_runtime_receipt('{"platform":"linux"}')
+        self.assertEqual(host_inventory.host_os_label("NA", receipt), "Linux")
+        self.assertEqual(host_inventory.host_os_label("Windows Server", receipt), "Windows Server")
+
+
 class FileMetadataTests(unittest.TestCase):
     def test_missing_metadata_buckets_are_zero_filled_across_window(self):
         end = START + dt.timedelta(minutes=20)
@@ -513,6 +826,43 @@ class QueryTests(unittest.TestCase):
         self.assertEqual(result.rows, 3)
         self.assertEqual(result.host_count, 2)
 
+    def test_pidstat_numeric_timestamps_detect_unix_seconds_and_filetime(self):
+        seconds = int((START + dt.timedelta(minutes=1)).timestamp())
+        values = ",".join((
+            f"('host-unix', {seconds})",
+            f"('host-filetime', {filetime(START + dt.timedelta(minutes=2))})",
+            f"('host-outside', {int((START - dt.timedelta(minutes=1)).timestamp())})",
+        ))
+        copy_values(self.con, self.path, f"SELECT * FROM (VALUES {values}) AS t(Hostname, Time)")
+
+        projection = inspect_family(self.con, "pidstat", [str(self.path)])
+        self.assertEqual(projection.time_mode, "pidstat_epoch_or_filetime")
+        result = aggregate_family(self.con, projection, [str(self.path)], START, END)
+        self.assertEqual(result.rows, 2)
+        self.assertEqual(
+            {point["hostname"] for point in result.points if point["raw_rows"]},
+            {"host-unix", "host-filetime"},
+        )
+
+    def test_pidstat_string_timestamps_detect_unix_filetime_and_iso(self):
+        seconds = int((START + dt.timedelta(minutes=1)).timestamp())
+        values = ",".join((
+            f"('host-unix', '{seconds}')",
+            f"('host-filetime', '{filetime(START + dt.timedelta(minutes=2))}')",
+            "('host-iso', '2026-11-10T00:03:00Z')",
+            "('host-outside', '2026-11-10T12:00:00Z')",
+        ))
+        copy_values(self.con, self.path, f"SELECT * FROM (VALUES {values}) AS t(Hostname, Time)")
+
+        projection = inspect_family(self.con, "pidstat", [str(self.path)])
+        self.assertEqual(projection.time_mode, "pidstat_epoch_or_filetime_or_iso_timestamp")
+        result = aggregate_family(self.con, projection, [str(self.path)], START, END)
+        self.assertEqual(result.rows, 3)
+        self.assertEqual(
+            {point["hostname"] for point in result.points if point["raw_rows"]},
+            {"host-unix", "host-filetime", "host-iso"},
+        )
+
     def test_computer_column_is_a_hostname_alias(self):
         copy_values(self.con, self.path, """
             SELECT 'host-from-computer' AS Computer,
@@ -706,7 +1056,7 @@ class QueryTests(unittest.TestCase):
             ) AS t(Hostname, Time)
         """)
         projection = inspect_family(self.con, "pidstat", [str(self.path)])
-        self.assertEqual(projection.time_mode, "iso_timestamp")
+        self.assertEqual(projection.time_mode, "pidstat_epoch_or_filetime_or_iso_timestamp")
         result = aggregate_family(self.con, projection, [str(self.path)], START, END)
         self.assertEqual(result.rows, 2)
         self.assertTrue(all(point["bucket_utc"].hour == 8 for point in result.points if point["raw_rows"]))
@@ -991,7 +1341,7 @@ class DashboardControlTests(unittest.TestCase):
 
 class ChartTooltipTests(unittest.TestCase):
     def setUp(self):
-        app_file = Path(__file__).with_name("main.py")
+        app_file = Path(__file__).resolve().parents[2] / "main.py"
         spec = importlib.util.spec_from_file_location("host_activity_tooltip_test_main", app_file)
         self.dashboard = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.dashboard)
@@ -1062,7 +1412,7 @@ class StreamlitRenderTests(unittest.TestCase):
     def test_real_streamlit_renders_without_refreshing_s3(self):
         from streamlit.testing.v1 import AppTest
 
-        app_file = Path(__file__).with_name("main.py")
+        app_file = Path(__file__).resolve().parents[2] / "main.py"
         configured_env = {
             "WINTAP_DBT_RAW_SENSOR_DATASET": "",
             "WINTAP_DBT_DATASET": "s3://example.invalid/test-dataset",
@@ -1086,6 +1436,75 @@ class StreamlitRenderTests(unittest.TestCase):
             self.assertFalse(any("AWS_SECRET_ACCESS_KEY" in item.value for item in app.info))
             self.assertFalse(any("AWS_SESSION_TOKEN" in item.value for item in app.info))
             self.assertNotIn("host_activity_snapshot", app.session_state)
+
+            app.selectbox(key="host_activity_view").select("Host inventory").run()
+            self.assertEqual(len(app.exception), 0)
+            self.assertTrue(any("latest raw_host record" in item.value for item in app.info))
+            self.assertTrue(any("not a verified build or source-tag identity" in item.value for item in app.warning))
+            self.assertEqual(app.button[0].label, "Refresh host inventory")
+            inventory_connection = duckdb.connect()
+            with tempfile.TemporaryDirectory() as directory:
+                inventory_file = Path(directory) / "raw_host.parquet"
+                copy_values(
+                    inventory_connection,
+                    inventory_file,
+                    "SELECT * FROM (VALUES "
+                    "('synthetic-host-a', 1794312000::BIGINT, 1794312001::BIGINT, 'Linux', '6.8', 'x64', '7.0', '7.0', 4, "
+                    "'{\"schemaVersion\":1,\"platform\":\"linux\",\"architecture\":\"x64\",\"phase\":\"complete\",\"instrumentation\":\"linux-startup-v1\",\"sensors\":{\"Clone\":{\"status\":\"running\",\"tier\":\"core\"}}}'), "
+                    "('synthetic-host-b', 1794312000::BIGINT, 1794312001::BIGINT, 'Windows', '2025', 'x64', '7.0', '7.0', 8, NULL)"
+                    ") AS rows(Hostname, EventTime, ReceiveTime, OS, OSVersion, Arch, WintapVersion, ETLVersion, ProcessorCount, RuntimeCapabilitiesJson)",
+                )
+                inventory_connection.close()
+                client = FakeHostInventoryClient()
+                ec2_instances = (
+                    {
+                        "InstanceId": "i-synthetic-a", "Name": "synthetic-host-a", "State": "running",
+                        "RawSensorRoot": "s3://example.invalid/test-dataset/raw_sensor",
+                        "DataSource": "Configured dataset", "DataPrefix": "",
+                    },
+                    {
+                        "InstanceId": "i-synthetic-b", "Name": "synthetic-host-b", "State": "running",
+                        "RawSensorRoot": "s3://example.invalid/test-dataset/raw_sensor",
+                        "DataSource": "Configured dataset", "DataPrefix": "",
+                    },
+                )
+                with patch.object(host_inventory, "open_ec2_client", return_value=FakeHostInventoryClient()), \
+                        patch.object(host_inventory, "load_ec2_instances", return_value=ec2_instances), \
+                        patch.object(s3_source, "open_connection", side_effect=lambda _settings: duckdb.connect()), \
+                        patch.object(s3_source, "open_metadata_client", return_value=client), \
+                        patch.object(
+                            host_inventory, "discover_host_inventory_files", return_value=(str(inventory_file),)
+                        ) as discover:
+                    app.button[0].click().run()
+                self.assertTrue(client.closed)
+                discover.assert_called_once()
+                self.assertEqual(len(discover.call_args.args), 4)
+                self.assertEqual(discover.call_args.kwargs["sample_hours"], 5)
+            self.assertEqual(len(app.exception), 0)
+            self.assertEqual(len(app.dataframe), 2)
+            overview = app.dataframe[0].value
+            self.assertEqual(overview["Hosts"].sum(), 2)
+            self.assertEqual(set(overview["OS"]), {"Linux", "Windows"})
+            self.assertIn("Reported Wintap version", overview.columns)
+            joined = app.dataframe[1].value
+            self.assertEqual(len(joined), 2)
+            self.assertEqual(set(joined["Status"]), {"Matched"})
+            self.assertIn("Sensor prefix source", joined.columns)
+            self.assertTrue(any("Clone: running / core" in item.value for item in app.text))
+            self.assertIn("host_inventory_snapshot", app.session_state)
+
+            detail_select = app.selectbox(key="host_inventory_detail")
+            host_b_option = next(option for option in detail_select.options if option.startswith("synthetic-host-b"))
+            detail_select.select(host_b_option).run()
+            self.assertEqual(len(app.exception), 0)
+            self.assertIn("host_inventory_snapshot", app.session_state)
+            self.assertTrue(any("Host: synthetic-host-b" in item.value for item in app.text))
+            self.assertFalse(
+                any("selected time range or sample size changed" in item.value for item in app.info)
+            )
+
+            app.selectbox(key="host_activity_view").select("Activity").run()
+            self.assertEqual(len(app.exception), 0)
 
             app.selectbox[1].select("Process file").run()
             self.assertEqual(app.selectbox[1].value, "Process file")

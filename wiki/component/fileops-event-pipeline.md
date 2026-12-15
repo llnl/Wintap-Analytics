@@ -91,6 +91,13 @@ for the hash-, run-, and window-qualified field evidence.
 
 ## Known Caveats
 
+- FD-only path resolution uses `(PID, FD)` cache/current procfs without dup tracking
+  or validation against emitted inode/device. Redirected regular-file Writes can be
+  absent or mislabeled as a restored pipe. General lifetime repair pending:
+  [[wiki/todo/linux-file-fd-redirection-path-lifetime]]; repeated evidence in
+  [[wiki/work/implement-sensor-fixes-and-cleanup-test-code/fd-redirection-network-evidence]].
+  <!-- GROUND_TRUTH: ../wintap/wintap/platform/linux/sensor/ebpf/FileOpsSensor.cs §GetPathFromFd -->
+
 - ~1% of open+close pairs lost to the open path-record flake (a no_path
   open orphans its close) — phase-symmetric capture noise; the A/B
   tolerates 1% (documented 2026-08-27).

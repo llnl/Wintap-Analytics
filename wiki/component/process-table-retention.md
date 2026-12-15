@@ -88,3 +88,25 @@ its runtime row is evicted. The proposed sink-side historical dimension has a
 different retention objective, not a request to make the runtime cache unbounded.
 See [[wiki/concept/durable-process-context-and-stream-table-enrichment]] and the
 anonymized [[wiki/diagnostic/process-tree-context-completeness]] findings.
+
+## Linux parent delivery ordering (2026-11-28 source candidate)
+
+Independent lifecycle callbacks can deliver a child before its parent registers.
+The milestone source repair registers lifecycle state immediately, then holds
+only unresolved-parent process events before Esper delivery in a separate bounded
+queue (1,024 entries, up to ten one-second retries). Original timestamps remain:
+this is delayed delivery, not global event ordering or an Esper reorder window.
+Exhaustion/capacity refusal emits the sentinel. Stop may reuse exact-child stored
+lineage; unresolved writes cannot downgrade known linkage. Logging suppression
+does not suppress lookup. Linux synthetic gates and two one-hour lower-load mixed
+captures pass (12,528 pairs combined); high-load backlog, package/service and native
+Windows qualification remain separate in
+[[wiki/work/implement-sensor-fixes-and-cleanup-test-code/verification]].
+
+Linux procfs parent enrichment must have an actual parent birth timestamp: a
+successful status read without start-time evidence leaves attribution unresolved.
+The child's event timestamp cannot substitute for the parent's birth. A target
+capture exposed that fabricated-hash fallback; the corrected helper and regression
+are included in the successful one-hour candidate.
+<!-- GROUND_TRUTH: ../wintap/wintap/platform/linux/sensor/ebpf/helpers/ProcessSensorHelper.cs; ../wintap/tests/Lintap.Tests/ProcessParentAttributionTests.cs -->
+<!-- GROUND_TRUTH: ../wintap/wintap/core/infrastructure/EventChannel.cs; ../wintap/wintap/core/infrastructure/ProcessParentAttribution.cs; ../wintap/wintap/core/infrastructure/ProcessResolver.cs -->
